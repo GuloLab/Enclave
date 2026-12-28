@@ -1,6 +1,6 @@
 # Plan de développement
 
-## Phase 3 : la signature (F14 à F18 du [PRD](PRD.md)), développée, attend ton accord
+## Phase 3 : la signature (F14 à F18 du [PRD](PRD.md)), terminée
 
 | Étape | Contenu | Preuve | État |
 |---|---|---|---|
@@ -10,7 +10,8 @@
 | 4 | Ménage assisté | VM : `phase3a`, fichiers comparés avant et après | Fait |
 | 5 | Contextes : application, bureau virtuel, écrans | VM : `phase3b` | Fait |
 | 6 | Historique visuel | VM : `phase3b` | Fait |
-| 7 | Tous les scénarios des phases 1 et 2 rejoués, mesures comprises | Tableau de résultats | Fait |
+| 7 | Gestes qui manquaient : sélection au rectangle, dépôt sur un dossier ou la Corbeille, ordre des onglets, dossier parent libre | VM : `phase3c` | Fait |
+| 8 | Tous les scénarios des phases 1 et 2 rejoués, mesures comprises | Tableau de résultats | Fait |
 
 ### Choix de la phase 3
 - **Une question, une seule fois.** Refusée ou ignorée, une règle proposée ne l'est plus jamais, même après Ctrl+Z ou un redémarrage.
@@ -60,9 +61,9 @@ Objectif : un Enclave utilisable tous les jours (F1 à F8 du [PRD](PRD.md)). Cha
 | E3 | Win+D, redémarrage de l'Explorateur | 20/20 et 3/3, zones en place 7 ms au plus après le retour de l'Explorateur | Tenu |
 | E4 | Icônes de retour après arrêt forcé, moins de 3 s | 104 ms au plus | Tenu |
 | E5 | Arrêt brutal de l'hôte des menus | Zones intactes, menu suivant en 474 ms | Tenu |
-| E6 | Jamais figée plus de 100 ms avec un serveur absent | 20 ms au plus après le premier dessin, qui prend 208 ms | Partiel : la VM n'a pas de réseau, le serveur y échoue donc aussitôt |
+| E6 | Jamais figée plus de 100 ms avec un serveur absent | 12 ms au plus après le premier dessin, qui prend 208 ms | Partiel : la VM n'a pas de réseau, le serveur y échoue donc aussitôt |
 | E7 | AltGr intact | Aucun hook clavier dans le code | Tenu par conception, non mesuré |
-| E8 | Moins de 2 s, 0,1 % du processeur, 120 Mo | 1,41 s ; 0,044 % d'un processeur à 4 cœurs sur 5 min, avec un contexte actif et une zone discrète ; 80 Mo | Tenu |
+| E8 | Moins de 2 s, 0,1 % du processeur, 120 Mo | 1,51 s ; 0,044 % d'un processeur à 4 cœurs sur 5 min, avec un contexte actif et une zone discrète ; 82 Mo | Tenu |
 | E9 | Bureau inchangé hors actions de l'utilisateur | Contenu identique avant et après | Tenu |
 
 ## Règles de travail

@@ -157,5 +157,5 @@ sealed partial class SettingsWindow
         }
     }
     void Picked() { int n = _picks.Count(p => p.Box.IsChecked == true); CleanButton.IsEnabled = n > 0; CleanButton.Content = n > 0 ? L.T("CleanGo", n) : L.T("DoRecycle"); }
-    async void CleanClick(object s, RoutedEventArgs e) { CleanButton.IsEnabled = false; await _s.Recycle(_picks.Where(p => p.Box.IsChecked == true).Select(p => p.Item).ToList(), new WindowInteropHelper(this).Handle); Scan(); }
+    async void CleanClick(object s, RoutedEventArgs e) { CleanButton.IsEnabled = false; await _s.Recycle(_picks.Where(p => p.Box.IsChecked == true).Select(p => p.Item.Key).ToList(), new WindowInteropHelper(this).Handle); Scan(); }
 }

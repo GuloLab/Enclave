@@ -118,6 +118,7 @@ Rien n'a été effacé. Enclave ne démarre pas pour ne rien écraser. Dossier :
   <data name="MenuTint" xml:space="preserve"><value>Couleur</value></data>
   <data name="MenuOpacity" xml:space="preserve"><value>Opacité</value></data>
   <data name="MenuMerge" xml:space="preserve"><value>Réunir avec</value></data>
+  <data name="DoOrder" xml:space="preserve"><value>Déplacer l'onglet « {0} »</value></data>
   <data name="MenuSplit" xml:space="preserve"><value>Détacher l'onglet</value></data>
   <data name="MenuExplore" xml:space="preserve"><value>Ouvrir dans l'Explorateur</value></data>
   <data name="MenuFolder" xml:space="preserve"><value>Changer de dossier…</value></data>

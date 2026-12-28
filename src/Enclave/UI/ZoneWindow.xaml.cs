@@ -19,7 +19,7 @@ sealed partial class ZoneWindow : Window
     /// <summary>Au-delà, une zone montre le nombre des autres et un lien vers le dossier : dessiner des milliers d'icônes figerait l'interface.</summary>
     const int Max = 300, Batch = 40;
     Box _now; bool _peek, _busy, _moved; int _grip; Box _start; double _startScale; POINT _from; long _since; Point _press; ItemVm? _pressed, _clicked; int _clickedAt; bool _pressedSelected; Stopwatch? _roll; Box _rollFrom, _rollTo;
-    string _filter = "", _head = ""; View? _view; bool _tearing; ZoneWindow? _aim; Zone? _hoverTab; long _hoverSince; bool _secret, _guarded;
+    string _filter = "", _head = ""; Config? _headOf; View? _view; bool _tearing; ZoneWindow? _aim; Zone? _hoverTab; long _hoverSince; bool _secret, _guarded; Point? _corner; HashSet<ItemVm> _before = []; ItemVm? _over; string? _into;
     /// <summary>Un contexte cache toute la fenêtre.</summary>
     public bool Away { get; set; }
     public IntPtr Handle { get; } public Zone Zone => _z;
@@ -107,8 +107,8 @@ sealed partial class ZoneWindow : Window
     void Head()
     {
         var path = _s.PathOf(_z); bool deep = path != _z.Folder, tabbed = _tabs.Count > 1; int inbox = _tabs.Find(t => t.IsInbox) is { } i ? _s.CountOf(i) : 0;
-        var head = string.Join("|", _tabs.Select(t => $"{t.Id}{t.Title}{t.Tint}{t == _z}")) + path + inbox + _z.Tint + FindResource("WindowColor"); if (head == _head) return;
-        _head = head; Back.Visibility = deep ? Visibility.Visible : Visibility.Collapsed; TitleText.Visibility = tabbed || deep ? Visibility.Collapsed : Visibility.Visible;
+        var head = string.Join("|", _tabs.Select(t => $"{t.Id}{t.Title}{t.Tint}{t == _z}")) + path + inbox + _z.Tint + FindResource("WindowColor"); if (head == _head && _headOf == _s.Config) return; // une annulation remplace toutes les zones : les onglets garderaient les anciennes
+        _head = head; _headOf = _s.Config; Back.Visibility = deep ? Visibility.Visible : Visibility.Collapsed; TitleText.Visibility = tabbed || deep ? Visibility.Collapsed : Visibility.Visible;
         KindGlyph.Visibility = _z.IsFeed && !deep ? Visibility.Visible : Visibility.Collapsed; KindGlyph.Text = (string)FindResource(_z.Query != null ? "Glyph.SmartZone" : "Glyph.FolderZone"); TitleText.ToolTip = path ?? _z.Query?.Folder;
         Crumbs.Children.Clear(); Crumbs.Visibility = deep && !tabbed ? Visibility.Visible : Visibility.Collapsed; TabBar.Children.Clear(); TabBar.ColumnDefinitions.Clear(); TabBar.Visibility = tabbed ? Visibility.Visible : Visibility.Collapsed;
         if (tabbed)
@@ -140,16 +140,22 @@ sealed partial class ZoneWindow : Window
     }
     void NextTab(int step) { if (_tabs.Count > 1) { _s.Show(_tabs[(_tabs.IndexOf(_z) + step + _tabs.Count) % _tabs.Count]); List.Focus(); } }
 
-    // Un onglet tiré hors de la barre devient une zone ; lâché sur une autre barre, il la rejoint.
+    void SlideTab(int step) { int i = _tabs.IndexOf(_z) + step; if (i >= 0 && i < _tabs.Count) _s.Order(_z, step < 0 ? _tabs[i] : _tabs.ElementAtOrDefault(i + 1)); }
+
+    // Un onglet tiré hors de la barre devient une zone ; lâché sur une autre barre, il la rejoint ; tiré dans sa barre, il change de rang.
     void Tear(Button b, Zone t, MouseEventArgs e)
     {
         var c = Native.Cursor(); if (!_tearing && (e.LeftButton != MouseButtonState.Pressed || !b.IsMouseCaptured || (Math.Abs(c.X - _from.X) < 8 * _m.Scale && Math.Abs(c.Y - _from.Y) < 8 * _m.Scale))) return;
-        _tearing = true; Aim(_s.HeaderAt(c, this)); _s.Ghost(HeaderBox.Contains(c.X, c.Y) || _aim != null ? null : TornBox(c));
+        _tearing = true; Aim(_s.HeaderAt(c, this)); bool home = HeaderBox.Contains(c.X, c.Y); _s.Ghost(home || _aim != null ? null : TornBox(c)); if (!home || _aim != null) return;
+        // Dans sa barre, l'onglet change de rang. On déplace les colonnes sans recréer la barre : l'onglet tenu perdrait la souris.
+        int to = Math.Clamp((int)(TabBar.PointFromScreen(new(c.X, c.Y)).X / Math.Max(1, TabBar.ColumnDefinitions[0].ActualWidth)), 0, _tabs.Count - 1); var row = TabRow(); row.Remove(b); row.Insert(to, b); for (int i = 0; i < row.Count; i++) Grid.SetColumn(row[i], i);
     }
+    List<Button> TabRow() => TabBar.Children.Cast<Button>().OrderBy(Grid.GetColumn).ToList();
     Box TornBox(POINT c) { var m = _s.MonitorOf(new(c.X, c.Y, 1, 1)); return new(c.X - 60 * m.Scale, c.Y - 16 * m.Scale, Math.Round(_z.W * m.Scale), Math.Round(_z.H * m.Scale)); }
     void EndTear(Button b, Zone t, bool keep)
     {
-        var into = _aim; var c = Native.Cursor(); _tearing = false; Aim(null); _s.Ghost(null); b.ReleaseMouseCapture(); if (!keep || (into is null && HeaderBox.Contains(c.X, c.Y))) return;
+        var into = _aim; var c = Native.Cursor(); _tearing = false; Aim(null); _s.Ghost(null); b.ReleaseMouseCapture(); if (!keep) { _head = ""; Head(); return; }
+        if (into is null && HeaderBox.Contains(c.X, c.Y)) { _s.Order(t, TabRow().ElementAtOrDefault(Grid.GetColumn(b) + 1)?.Tag as Zone); return; }
         if (into is null) { var box = TornBox(c); _s.Split(t, box); } else _s.Modify(L.T("DoMerge", t.Title, into.Zone.Title), () => { _s.Config.Split(t); _s.Config.Merge(t, into.Zone); });
     }
     /// <summary>Signale la zone que l'on s'apprête à rejoindre, et la passe devant pour qu'elle se voie.</summary>
@@ -192,6 +198,7 @@ sealed partial class ZoneWindow : Window
     void Watch() { if (_pointer.IsEnabled) return; Roll.Opacity = 1; _since = Environment.TickCount64; _pointer.Start(); }
     void Pointer()
     {
+        if (_corner != null) { Stretch(true); return; }
         var p = Native.Cursor(); bool over = _now.Contains(p.X, p.Y), rolled = _z.Collapsed || _p.ForcedCollapsed; long now = Environment.TickCount64;
         if (over) { if (_peek) _since = now; else if (rolled && _s.Config.Settings.OpenOnHover && now - _since > 200 && Native.GetAsyncKeyState(1) >= 0) Peek(true); return; }
         if (_peek && (_busy || _filter.Length > 0 || now - _since < 350 || Native.GetAsyncKeyState(1) < 0)) return; // menu, renommage ou glisser en cours
@@ -354,9 +361,10 @@ sealed partial class ZoneWindow : Window
             return;
         }
         if (e.OriginalSource is TextBox) return;
-        if (e.Key == Key.Escape) { if (FilterBar.IsVisible) { e.Handled = true; EndFilter(); } else if (_tearing) { e.Handled = true; Mouse.Capture(null); } else if (_s.Peeking) { e.Handled = true; _s.EndPeek(true); } return; }
+        if (e.Key == Key.Escape) { if (_corner != null) { e.Handled = true; List.UnselectAll(); foreach (var i in _before) List.SelectedItems.Add(i); Let(); } else if (FilterBar.IsVisible) { e.Handled = true; EndFilter(); } else if (_tearing) { e.Handled = true; Mouse.Capture(null); } else if (_s.Peeking) { e.Handled = true; _s.EndPeek(true); } return; }
         if ((e.Key == Key.Back && Keyboard.Modifiers == 0) || (Keyboard.Modifiers == ModifierKeys.Alt && e.SystemKey is Key.Left or Key.Up)) { e.Handled = true; Up(); return; }
         if (e.Key == Key.Tab && (Keyboard.Modifiers & ModifierKeys.Control) != 0) { e.Handled = true; NextTab((Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? -1 : 1); return; }
+        if (e.Key is Key.PageUp or Key.PageDown && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) { e.Handled = true; SlideTab(e.Key == Key.PageUp ? -1 : 1); return; } // comme dans un navigateur
         if (_limit < Max && (e.Key == Key.End || (e.Key == Key.A && Keyboard.Modifiers == ModifierKeys.Control))) { _limit = Max; Fill(); List.UpdateLayout(); }
         if (Keyboard.Modifiers != ModifierKeys.Control) return;
         switch (e.Key)
@@ -374,7 +382,7 @@ sealed partial class ZoneWindow : Window
         {
             case Key.Enter: e.Handled = true; _s.Open(Selected, _z); break;
             case Key.F2: e.Handled = true; EditItem((ItemVm)List.SelectedItem); break;
-            case Key.Delete: e.Handled = true; await _s.Recycle(Selected.Select(i => i.Item).ToList(), Handle); break;
+            case Key.Delete: e.Handled = true; await _s.Recycle(Selected.Select(i => i.Key), Handle); break;
         }
     }
     void EditItem(ItemVm vm) { if (vm.Item.Virtual || !vm.Item.CanRename) return; _busy = true; Activate(); vm.Editing = true; }
@@ -389,12 +397,18 @@ sealed partial class ZoneWindow : Window
     public static void SetIsItemEditor(DependencyObject d, bool v) => d.SetValue(IsItemEditorProperty, v);
     public static bool GetIsItemEditor(DependencyObject d) => (bool)d.GetValue(IsItemEditorProperty);
 
-    static ItemVm? Under(object source) { for (var d = source as DependencyObject; d != null; d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d)) if (d is ListBoxItem { DataContext: ItemVm vm }) return vm; return null; }
-    static bool InText(object source) { for (var d = source as DependencyObject; d != null; d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d)) if (d is TextBox) return true; return false; }
+    static T? Around<T>(object? source) where T : class { for (var d = source as DependencyObject; d != null; d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d)) if (d is T t) return t; return null; }
+    static ItemVm? Under(object? source) => Around<ListBoxItem>(source)?.DataContext as ItemVm;
+    static bool InText(object source) => Around<TextBox>(source) != null;
     void PressItem(object s, MouseButtonEventArgs e)
     {
         Let(); if (InText(e.OriginalSource)) return;
-        if (Under(e.OriginalSource) is not { } vm) { if (e.OriginalSource is not System.Windows.Controls.Primitives.Thumb && Keyboard.Modifiers == 0) List.UnselectAll(); return; }
+        if (Under(e.OriginalSource) is not { } vm) 
+        {
+            if (Around<System.Windows.Controls.Primitives.ScrollBar>(e.OriginalSource) != null) return;
+            if (Keyboard.Modifiers == 0) List.UnselectAll();
+            List.Focus(); _before = [.. Selected]; _press = e.GetPosition(List); _corner = _press + new Vector(0, Scroller.VerticalOffset); Body.CaptureMouse(); return;
+        }
         // WPF compte 1, 2, 3 puis repart à 1 : ouvrir vite deux dossiers imbriqués, l'un sous l'autre, manquerait le second.
         bool twice = _clicked == vm && e.Timestamp - _clickedAt < Native.GetDoubleClickTime(); _clicked = twice ? null : vm; _clickedAt = e.Timestamp;
         if (twice) { e.Handled = true; _s.Open([vm], _z); return; }
@@ -402,9 +416,28 @@ sealed partial class ZoneWindow : Window
         if (_pressedSelected) { e.Handled = true; Activate(); } // garde la sélection multiple tant qu'on ne sait pas si c'est un glisser
     }
     void ReleaseItem(object s, MouseButtonEventArgs e) { if (_pressedSelected && _pressed is { } vm) { List.UnselectAll(); List.SelectedItem = vm; } Let(); }
-    void Let() { _pressed = null; _pressedSelected = false; if (Body.IsMouseCaptured) Body.ReleaseMouseCapture(); }
+    void Let() { _pressed = null; _pressedSelected = false; _corner = null; Frame.Visibility = Visibility.Collapsed; if (Body.IsMouseCaptured) Body.ReleaseMouseCapture(); }
+    ScrollViewer Scroller => (ScrollViewer)VisualTreeHelper.GetChild(List, 0);
+    /// <summary>Sélection au rectangle, depuis un endroit vide. Le coin de départ suit le contenu qui défile.</summary>
+    /// <param name="scroll">Fait défiler si la souris a dépassé un bord.</param>
+    void Stretch(bool scroll)
+    {
+        if (_corner is not { } from) return;
+        if (Mouse.LeftButton != MouseButtonState.Pressed) { Let(); return; }
+        var to = Mouse.GetPosition(List); if (!Frame.IsVisible && Math.Abs(to.X - _press.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(to.Y - _press.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        double past = to.Y - Math.Clamp(to.Y, 0, List.ActualHeight); if (scroll && past != 0) { Scroller.ScrollToVerticalOffset(Scroller.VerticalOffset + Math.Clamp(past, -60, 60)); List.UpdateLayout(); }
+        from.Y -= Scroller.VerticalOffset; var box = new Rect(from, new Point(Math.Clamp(to.X, 0, List.ActualWidth), Math.Clamp(to.Y, 0, List.ActualHeight)));
+        Frame.Visibility = Visibility.Visible; Frame.Width = box.Width; Frame.Height = box.Height; Canvas.SetLeft(Frame, box.X); Canvas.SetTop(Frame, box.Y);
+        bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0, shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+        foreach (var i in _items)
+            if (List.ItemContainerGenerator.ContainerFromItem(i) is ListBoxItem c) // une ligne sortie de l'écran n'a plus de cellule : elle garde son état
+            {
+                var r = c.TransformToAncestor(List).TransformBounds(new Rect(c.RenderSize)); r.Inflate(-3, -3); bool was = _before.Contains(i), on = box.IntersectsWith(r) ^ (ctrl && was) || (shift && was); if (c.IsSelected != on) c.IsSelected = on;
+            }
+    }
     void DragItems(object s, MouseEventArgs e)
     {
+        if (_corner != null) { Stretch(false); return; }
         if (_pressed is null || e.LeftButton != MouseButtonState.Pressed || List.SelectedItems.Count == 0) return;
         var d = e.GetPosition(List) - _press; if (Math.Abs(d.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(d.Y) < SystemParameters.MinimumVerticalDragDistance) return;
         var items = Selected; Let(); _busy = true;
@@ -419,7 +452,7 @@ sealed partial class ZoneWindow : Window
         var at = mouse ? PlacementOf(Native.Cursor()) : ((FrameworkElement)List.ItemContainerGenerator.ContainerFromItem(vm)).PointToScreen(new(44, 44)); var chosen = Selected;
         _busy = true; string verb; try { verb = await _s.ItemMenu(chosen, at); } finally { _busy = false; }
         if (verb == "extra0") { var (text, rule) = _s.Why(vm.Item, _z); Say(text, at, false, rule is null ? [] : [(L.T("WhySee"), () => _s.ShowRule(rule))]); }
-        else if (verb == "extra1") _s.ShowFolder(vm.Key); else if (verb == "rename") EditItem(vm); else if (verb == "delete") await _s.Recycle(chosen.Select(i => i.Item).ToList(), Handle);
+        else if (verb == "extra1") _s.ShowFolder(vm.Key); else if (verb == "rename") EditItem(vm); else if (verb == "delete") await _s.Recycle(chosen.Select(i => i.Key), Handle);
     }
 
     // ---- Glisser-déposer entrant ----
@@ -428,15 +461,24 @@ sealed partial class ZoneWindow : Window
     {
         bool ctrl = (e.KeyStates & DragDropKeyStates.ControlKey) != 0, shift = (e.KeyStates & DragDropKeyStates.ShiftKey) != 0;
         if (_z.Query != null) return null; // une recherche ne reçoit rien
-        if (_z.Folder is null && !ctrl && e.Data.GetData(Session.KeysFormat) is string[] own && own.All(_s.OnDesktop)) return (own, true, false);
+        if (_into is null && _z.Folder is null && !ctrl && e.Data.GetData(Session.KeysFormat) is string[] own && own.All(_s.OnDesktop)) return (own, true, false);
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] { Length: > 0 } files) return null;
-        bool move = (e.AllowedEffects & DragDropEffects.Move) != 0 && (shift || (!ctrl && files.All(f => Session.SameVolume(f, _s.PathOf(_z) ?? _s.DesktopFolder)))); // comme l'Explorateur : déplacer sur le même disque, copier ailleurs
+        if (_into == Session.Bin) return (e.AllowedEffects & DragDropEffects.Move) != 0 ? (files, false, false) : null;
+        bool move = (e.AllowedEffects & DragDropEffects.Move) != 0 && (shift || (!ctrl && files.All(f => Session.SameVolume(f, _into ?? _s.PathOf(_z) ?? _s.DesktopFolder)))); // comme l'Explorateur : déplacer sur le même disque, copier ailleurs
         return (files, false, !move);
+    }
+    /// <summary>Repère le dossier ou la Corbeille sous un glisser. Dans une zone classique, les bords de la cellule servent encore à ranger à côté.</summary>
+    void HoverItem(DragEventArgs? e)
+    {
+        var cell = e is null || _z.Query != null ? null : Around<ListBoxItem>(List.InputHitTest(e.GetPosition(List)));
+        if (cell != null && !_z.IsFeed) { var p = e!.GetPosition(cell); double at = _z.View == View.Icons ? p.X / cell.ActualWidth : p.Y / cell.ActualHeight; if (at is < 0.2 or > 0.8) cell = null; }
+        var vm = cell?.DataContext as ItemVm; if (vm == _over) return;
+        if (_over != null) _over.Over = false; _over = vm; _into = vm != null && e!.Data.GetData(DataFormats.FileDrop) is string[] files && !files.Contains(vm.Key, StringComparer.OrdinalIgnoreCase) ? Session.Inside(vm.Item) : null; if (_into != null) vm!.Over = true;
     }
     protected override void OnDragOver(DragEventArgs e)
     {
-        base.OnDragOver(e); e.Handled = true; HoverTab(e); if (Incoming(e) is not { } i) { e.Effects = DragDropEffects.None; return; }
-        e.Effects = i.Copy ? DragDropEffects.Copy : DragDropEffects.Move; DropMark.Visibility = Visibility.Visible; if (Collapsed) Peek(true); Watch();
+        base.OnDragOver(e); e.Handled = true; HoverTab(e); HoverItem(e); if (Incoming(e) is not { } i) { e.Effects = DragDropEffects.None; return; }
+        e.Effects = i.Copy ? DragDropEffects.Copy : DragDropEffects.Move; DropMark.Visibility = _into is null ? Visibility.Visible : Visibility.Collapsed; if (Collapsed) Peek(true); Watch();
     }
     /// <summary>Rester sur un onglet pendant un glisser l'ouvre.</summary>
     void HoverTab(DragEventArgs e)
@@ -444,12 +486,12 @@ sealed partial class ZoneWindow : Window
         Zone? at = null; for (var d = Header.InputHitTest(e.GetPosition(Header)) as DependencyObject; d is Visual && at is null; d = VisualTreeHelper.GetParent(d)) if (d is Button { Tag: Zone t }) at = t;
         long now = Environment.TickCount64; if (at != _hoverTab) { _hoverTab = at; _hoverSince = now; } else if (at != null && at != _z && now - _hoverSince > 400) _s.Show(at);
     }
-    protected override void OnDragLeave(DragEventArgs e) { base.OnDragLeave(e); DropMark.Visibility = Visibility.Collapsed; }
+    protected override void OnDragLeave(DragEventArgs e) { base.OnDragLeave(e); DropMark.Visibility = Visibility.Collapsed; HoverItem(null); }
     protected override void OnDrop(DragEventArgs e)
     {
-        base.OnDrop(e); e.Handled = true; DropMark.Visibility = Visibility.Collapsed; if (Incoming(e) is not { } i) { e.Effects = DragDropEffects.None; return; }
+        base.OnDrop(e); e.Handled = true; DropMark.Visibility = Visibility.Collapsed; HoverItem(e); var (into, name, todo) = (_into, _over?.Name, Incoming(e)); HoverItem(null); if (todo is not { } i) { e.Effects = DragDropEffects.None; return; }
         int at = IndexAt(e.GetPosition(List)); e.Effects = i.Copy ? DragDropEffects.Copy : DragDropEffects.None; // « Move » demanderait à la source d'effacer le fichier qu'Enclave déplace déjà
-        Dispatcher.BeginInvoke(async () => { if (i.Own) _s.Assign(i.Keys, _z, at); else await _s.Bring(i.Keys, _z, at, i.Copy, Handle); }); // après la fin du glisser : la source n'attend pas la copie
+        Dispatcher.BeginInvoke(async () => { if (into != null) await _s.Put(i.Keys, into, name!, i.Copy, Handle); else if (i.Own) _s.Assign(i.Keys, _z, at); else await _s.Bring(i.Keys, _z, at, i.Copy, Handle); }); // après la fin du glisser : la source n'attend pas la copie
     }
     /// <summary>Place dans la liste enregistrée, d'après l'élément affiché sous le pointeur.</summary>
     int IndexAt(Point p)

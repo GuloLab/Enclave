@@ -176,6 +176,7 @@
           <DataTrigger Binding="{Binding Dim}" Value="True"><Setter TargetName="B" Property="Opacity" Value="{StaticResource Opacity.PeekDimmed}"/></DataTrigger>
           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource ZoneHoverFillBrush}"/></Trigger>
           <Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource ZoneSelectionFillBrush}"/><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource ZoneActiveBorderBrush}"/></Trigger>
+          <DataTrigger Binding="{Binding Over}" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource ZoneDropFillBrush}"/><Setter TargetName="B" Property="Margin" Value="1"/><Setter TargetName="B" Property="BorderThickness" Value="2"/><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource ZoneActiveBorderBrush}"/></DataTrigger>
         </ControlTemplate.Triggers>
       </ControlTemplate>
     </Setter.Value></Setter>

@@ -207,6 +207,8 @@ public sealed class Config
         var g = into.Group ??= Guid.NewGuid(); Zones.RemoveAll(moving.Contains); foreach (var z in moving) z.Group = g;
         Zones.InsertRange(Zones.FindLastIndex(z => z.Group == g) + 1, moving); Share(into); Show(from);
     }
+    /// <summary>Place un onglet juste avant un autre, ou en dernier.</summary>
+    public void Order(Zone z, Zone? before) { if (z == before) return; Zones.Remove(z); Zones.Insert(before is null ? Zones.FindLastIndex(t => t.Group == z.Group) + 1 : Zones.IndexOf(before), z); }
     public void Split(Zone z) { var rest = Tabs(z).Where(t => t != z).ToList(); z.Group = null; if (rest.Count == 1) rest[0].Group = null; }
     /// <summary>Retire une zone, et les règles qui la visaient. Ses éléments retournent dans « À trier ».</summary>
     public void Remove(Zone z) { Split(z); Zones.Remove(z); Rules.RemoveAll(r => r.Zone == z.Id); foreach (var c in Contexts) c.Zones.Remove(z.Id); }

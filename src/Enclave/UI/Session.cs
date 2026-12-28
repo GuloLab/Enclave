@@ -15,7 +15,7 @@ namespace Enclave.UI;
 /// <summary>Un élément affiché dans une zone. Son icône n'est lue que si elle devient visible.</summary>
 sealed class ItemVm(Item item, Action<ItemVm> load) : INotifyPropertyChanged
 {
-    ImageSource? _icon; bool _editing, _dim; string _match = "";
+    ImageSource? _icon; bool _editing, _dim, _over; string _match = "";
     public Item Item { get; private set; } = item;
     public string Key => Item.Key; public string Name => Item.Name;
     public string Modified => Item.Modified == default ? "" : Item.Modified.ToString("g", L.French);
@@ -27,6 +27,8 @@ sealed class ItemVm(Item item, Action<ItemVm> load) : INotifyPropertyChanged
     public string Match { get => _match; set { if (_match == value) return; _match = value; Raise(nameof(Label)); } }
     public LabelText Label => new(Name, Match);
     public bool Dim { get => _dim; set { if (_dim == value) return; _dim = value; Raise(nameof(Dim)); } }
+    /// <summary>Dossier survolé par un glisser, prêt à recevoir.</summary>
+    public bool Over { get => _over; set { if (_over == value) return; _over = value; Raise(nameof(Over)); } }
     public void Update(Item i) { if (i == Item) return; Item = i; Raise(""); }
     public event PropertyChangedEventHandler? PropertyChanged;
     void Raise(string n) => PropertyChanged?.Invoke(this, new(n));
@@ -43,7 +45,7 @@ sealed class Feed(string source, Reader reader) : IDisposable
 /// <summary>L'application en marche : le modèle, les fenêtres, et toute action qui les change.</summary>
 sealed class Session : IDisposable
 {
-    public const string KeysFormat = "Enclave.Keys";
+    public const string KeysFormat = "Enclave.Keys", Bin = "::{645FF040-5081-101B-9F08-00AA002F954E}";
     readonly Store _store; readonly bool _realDesktop; readonly History _history = new(); readonly Reader _reader; readonly IconLoader _icons = new(); readonly MenuClient _menu = new();
     readonly Dictionary<string, ItemVm> _items = new(StringComparer.OrdinalIgnoreCase); List<ZoneWindow> _windows = []; readonly Dictionary<Guid, Feed> _feeds = []; readonly Dictionary<Guid, string> _paths = []; Dictionary<Guid, List<ItemVm>> _content = []; readonly Hotkey _hotkey = new(); readonly FrontApp _front = new(); Situation _now = new("", default, []); SearchBar? _peek; Backdrop? _veil; IntPtr _before; bool _peekSeen; readonly Anchor _anchor; readonly DesktopMouse _mouse = new(); readonly Draft _draft;
     readonly DispatcherTimer _save, _display, _dates; readonly Tray _tray; Dictionary<string, BitmapSource> _walls = []; List<Monitor> _monitors; Task _saving = Task.CompletedTask; bool _hidden, _undoing; FirstRun? _first; int _iconPx; SettingsWindow? _settings;
@@ -198,6 +200,7 @@ sealed class Session : IDisposable
     /// <summary>Fenêtre dont la barre de titre est sous le pointeur.</summary>
     public ZoneWindow? HeaderAt(POINT p, ZoneWindow except) => _windows.FirstOrDefault(w => w != except && w.IsVisible && w.HeaderBox.Contains(p.X, p.Y));
     public void Merge(Zone from, Zone into) => Modify(L.T("DoMerge", from.Title, into.Title), () => Config.Merge(from, into));
+    public void Order(Zone z, Zone? before) => Modify(L.T("DoOrder", z.Title), () => Config.Order(z, before));
     /// <summary>Sort un onglet de sa fenêtre, à l'endroit donné ou à la première place libre.</summary>
     public void Split(Zone z, Box? px)
     {
@@ -325,9 +328,9 @@ sealed class Session : IDisposable
         var ext = Path.GetExtension(vm.Key); if (!vm.Item.Folder && ext.Length > 0 && !vm.Name.EndsWith(ext, StringComparison.OrdinalIgnoreCase)) name += ext; // extension masquée par l'Explorateur
         if (await Run(() => Files.Rename(vm.Key, name, owner)) is { } r) Modify(L.T("DoRename", vm.Name), () => Config.Rename(r.Done[0].Old, r.Done[0].New ?? r.Done[0].Old), r);
     }
-    public async Task Recycle(IReadOnlyList<Item> items, IntPtr owner)
+    public async Task Recycle(IEnumerable<string> keys, IntPtr owner)
     {
-        var paths = items.Where(i => !i.Virtual).Select(i => i.Key).ToList(); if (paths.Count == 0) return;
+        var paths = keys.Where(k => !IsVirtual(k)).ToList(); if (paths.Count == 0) return;
         if (await Run(() => Files.Recycle(paths, owner)) is { } r) Modify(L.T("DoRecycle"), () => { }, r);
     }
     public void Assign(IReadOnlyList<string> keys, Zone z, int index) { Modify(L.T("DoAssign", z.Title), () => Config.Assign(keys, z, index)); Learn(keys, z); }
@@ -350,12 +353,7 @@ sealed class Session : IDisposable
     /// <summary>Range des fichiers venus d'ailleurs. Dans une zone classique, ceux du bureau ne font que changer de zone ; dans une zone-dossier, ils y sont vraiment déplacés ou copiés.</summary>
     public async Task Bring(IReadOnlyList<string> paths, Zone z, int index, bool copy, IntPtr owner)
     {
-        if (PathOf(z) is { } dir)
-        {
-            var real = paths.Where(p => !IsVirtual(p) && (copy || !string.Equals(Path.GetDirectoryName(p), dir, StringComparison.OrdinalIgnoreCase))).ToList();
-            if (real.Count > 0 && await Run(() => copy ? Files.Copy(real, dir, owner) : Files.Move(real, dir, owner)) is { } done) Modify(L.T(copy ? "DoCopyFiles" : "DoMoveFiles", z.Title), () => { }, done);
-            return;
-        }
+        if (PathOf(z) is { } dir) { await Put(paths, dir, z.Title, copy, owner); return; }
         if (z.IsFeed) return; // une recherche ne reçoit rien
         bool Here(string p) => IsVirtual(p) || _reader.Folders.Contains(Path.GetDirectoryName(p) ?? "", StringComparer.OrdinalIgnoreCase);
         var here = copy ? [] : paths.Where(Here).ToList(); var away = paths.Except(here).ToList();
@@ -365,6 +363,15 @@ sealed class Session : IDisposable
         {
             var now = r.Done.Where(d => d.New != null).Select(d => d.New!).ToList(); Modify(L.T(copy ? "DoCopyFiles" : "DoMoveFiles", z.Title), () => Config.Assign(now, z, index), r); Learn(now, z);
         }
+    }
+    /// <summary>Dossier où vont des fichiers lâchés sur un élément, ou <see cref="Bin"/> ; nul s'il n'en reçoit pas.</summary>
+    public static string? Inside(Item i) => i.Folder ? i.Key : i.Key.Equals(Bin, StringComparison.OrdinalIgnoreCase) ? Bin : i.Key.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) && Reader.Fixed(i.Target) && Directory.Exists(i.Target) ? i.Target : null;
+    /// <summary>Déplace ou copie vraiment des fichiers dans un dossier, ou les met à la Corbeille.</summary>
+    public async Task Put(IReadOnlyList<string> paths, string into, string name, bool copy, IntPtr owner)
+    {
+        if (into == Bin) { await Recycle(paths, owner); return; }
+        var real = paths.Where(p => !IsVirtual(p) && (copy || !string.Equals(Path.GetDirectoryName(p), into, StringComparison.OrdinalIgnoreCase))).ToList();
+        if (real.Count > 0 && await Run(() => copy ? Files.Copy(real, into, owner) : Files.Move(real, into, owner)) is { } done) Modify(L.T(copy ? "DoCopyFiles" : "DoMoveFiles", name), () => { }, done);
     }
     public static bool SameVolume(string path, string folder) => string.Equals(Path.GetPathRoot(path), Path.GetPathRoot(folder), StringComparison.OrdinalIgnoreCase);
     static bool IsVirtual(string key) => key.StartsWith("::", StringComparison.Ordinal);

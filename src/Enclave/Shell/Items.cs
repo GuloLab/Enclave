@@ -19,7 +19,7 @@ sealed class ShellThread
 /// <summary>Lit le contenu du bureau, d'un dossier ou d'une recherche, tel que l'Explorateur le montre, et prévient quand il change.</summary>
 sealed class Reader : IDisposable
 {
-    readonly string? _root; readonly Query? _query; readonly ShellThread _thread = new("Enclave lecture"); readonly List<FileSystemWatcher> _watch = []; readonly DispatcherTimer _delay, _slow, _late; readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
+    readonly string? _root; readonly Query? _query; readonly ShellThread _thread = new("Enclave lecture"); readonly List<(FileSystemWatcher Watcher, Lease? Lease)> _watch = []; readonly DispatcherTimer _delay, _slow, _late; readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
     readonly HashSet<string> _touched = []; readonly Dictionary<string, (DateTime Date, string Target)> _targets = new(StringComparer.OrdinalIgnoreCase); bool _dirty, _gone; int _empty, _known;
     /// <summary>Nouveau contenu ; nul si le dossier est introuvable ou injoignable.</summary>
     public event Action<IReadOnlyList<Item>?>? Changed; public event Action<string, string>? Renamed; public event Action<string>? Touched;
@@ -39,17 +39,18 @@ sealed class Reader : IDisposable
     /// <summary>Surveille les dossiers. Un disque amovible ou réseau est relu toutes les 10 s à la place : une surveillance l'empêcherait d'être éjecté.</summary>
     void Watch()
     {
-        foreach (var f in Folders.Where(f => _watch.All(w => w.Path != f) && Directory.Exists(f) && (_root is null || Fixed(f))))
+        foreach (var f in Folders.Where(f => _watch.All(w => w.Watcher.Path != f) && Directory.Exists(f) && (_root is null || Fixed(f))))
         {
             var w = new FileSystemWatcher(f) { NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite, InternalBufferSize = 65536, IncludeSubdirectories = _query is { Deep: true } };
             void On(string path, Action a) { if (_query is null || !path.Contains(@"\AppData\", StringComparison.OrdinalIgnoreCase)) a(); } // les données des applications changent sans arrêt et ne sont pas cherchées
             w.Created += (_, e) => On(e.FullPath, Soon); w.Deleted += (_, e) => On(e.FullPath, Soon); w.Changed += (_, e) => On(e.FullPath, () => _ui.BeginInvoke(() => { _touched.Add(e.FullPath); _slow.Start(); }));
             w.Renamed += (_, e) => On(e.FullPath, () => { _ui.BeginInvoke(() => Renamed?.Invoke(e.OldFullPath, e.FullPath)); Soon(); });
-            w.Error += (_, _) => { _thread.Queue.BeginInvoke(() => { _watch.Remove(w); w.Dispose(); }); Soon(); }; // trop d'événements, ou dossier supprimé
-            w.EnableRaisingEvents = true; _watch.Add(w);
+            w.Error += (_, _) => { _thread.Queue.BeginInvoke(() => Drop(w)); Soon(); }; // trop d'événements, ou dossier supprimé
+            w.EnableRaisingEvents = true; _watch.Add((w, _root is null ? null : new(f, () => { w.Dispose(); _thread.Queue.BeginInvoke(() => Drop(w)); Soon(); }))); // personne ne renomme les dossiers qui contiennent le bureau
         }
     }
-    static bool Fixed(string path) => path is [_, ':', ..] && new DriveInfo(path[..1]).DriveType == DriveType.Fixed;
+    void Drop(FileSystemWatcher w) { foreach (var x in _watch.Where(x => x.Watcher == w).ToList()) { _watch.Remove(x); w.Dispose(); x.Lease?.Dispose(); } }
+    public static bool Fixed(string path) => path is [_, ':', ..] && new DriveInfo(path[..1]).DriveType == DriveType.Fixed;
     void Preference(object s, UserPreferenceChangedEventArgs e) { if (e.Category is UserPreferenceCategory.Desktop or UserPreferenceCategory.General) Soon(); }
     public void Soon() => _ui.BeginInvoke(() => { if (_gone) return; _dirty = true; _delay.Start(); });
 
@@ -117,7 +118,7 @@ sealed class Reader : IDisposable
     public void Dispose()
     {
         _gone = true; SystemEvents.UserPreferenceChanged -= Preference; _delay.Stop(); _slow.Stop(); _late.Stop();
-        _thread.Queue.BeginInvoke(() => { _watch.ForEach(w => w.Dispose()); Dispatcher.CurrentDispatcher.InvokeShutdown(); }); // sans attendre : un dossier réseau peut bloquer ce thread
+        _thread.Queue.BeginInvoke(() => { _watch.ToList().ForEach(w => Drop(w.Watcher)); Dispatcher.CurrentDispatcher.InvokeShutdown(); }); // sans attendre : un dossier réseau peut bloquer ce thread
     }
 }
 

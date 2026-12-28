@@ -40,6 +40,7 @@
           <ListBox.Template><ControlTemplate TargetType="ListBox"><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" CanContentScroll="True" Padding="{TemplateBinding Padding}" Background="Transparent" Focusable="False"><ItemsPresenter/></ScrollViewer></ControlTemplate></ListBox.Template>
           <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
         </ListBox>
+        <Canvas Grid.Row="2" ClipToBounds="True" IsHitTestVisible="False"><Border x:Name="Frame" Background="{DynamicResource ZoneSelectionFillBrush}" BorderBrush="{DynamicResource ZoneActiveBorderBrush}" BorderThickness="1" Visibility="Collapsed"/></Canvas>
       </Grid>
     </DockPanel>
     <Rectangle x:Name="InboxBar" Width="3" HorizontalAlignment="Left" Fill="{DynamicResource WarningBrush}" IsHitTestVisible="False" Visibility="Collapsed"/>

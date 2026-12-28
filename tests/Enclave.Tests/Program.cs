@@ -122,6 +122,7 @@ static string Temp() { var d = Path.Combine(Path.GetTempPath(), "enclave-" + Gui
     c.Merge(b, x); Check("un groupe entier rejoint une zone", c.Tabs(x).SequenceEqual([x, b, a]) && c.Fronts().SequenceEqual([b]) && c.Zones.Count == 3); c.Merge(x, a); Check("se réunir avec soi-même ne fait rien", c.Tabs(x).Count == 3);
     Layout.Remember(b, new(10, 10, 200, 200), m); c.Share(b); Check("un groupe bouge d'un bloc", new[] { a, b, x }.All(z => Layout.Wanted(z, m) == new Box(10, 10, 200, 200)));
     c = Store.Read(Store.Write(c)); (a, b, x) = (c.Zones.First(z => z.Title == "a"), c.Zones.First(z => z.Title == "b"), c.Zones.First(z => z.Title == "c")); Check("onglets relus à l'identique", c.Fronts().SequenceEqual([b]));
+    c.Order(a, x); Check("onglet placé avant un autre", c.Tabs(a).SequenceEqual([a, x, b]) && c.Fronts().SequenceEqual([b])); c.Order(a, null); Check("onglet mis en dernier", c.Tabs(a).SequenceEqual([x, b, a])); c.Order(a, a); Check("onglet laissé à sa place", c.Tabs(a).SequenceEqual([x, b, a]) && c.Zones.Count == 3);
     c.Split(b); Check("détacher l'onglet affiché en montre un autre", c.Fronts().Count == 2 && c.Tabs(a).Count == 2); c.Remove(x); Check("le dernier onglet redevient une zone", a.Group is null && c.Zones.Count == 2);
 }
 // Raccourci clavier.
