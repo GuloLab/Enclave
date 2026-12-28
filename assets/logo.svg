@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128" role="img" aria-label="Enclave">
+  <defs>
+    <linearGradient id="enclaveFrame" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4338CA"/>
+      <stop offset="100%" stop-color="#5B52F0"/>
+    </linearGradient>
+    <linearGradient id="enclaveBar" x1="25" y1="27" x2="41" y2="37" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="enclaveTile" x1="46" y1="27" x2="56" y2="37" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A5B4FC"/>
+      <stop offset="100%" stop-color="#C7D2FE"/>
+    </linearGradient>
+  </defs>
+  <path d="M 18 6 L 51 6 A 5 5 0 0 1 56 11 L 56 19 A 3 3 0 0 1 53 22 L 49 22 A 3 3 0 0 1 46 19 A 2 2 0 0 0 44 17 L 21 17 A 2 2 0 0 0 19 19 L 19 45 A 2 2 0 0 0 21 47 L 44 47 A 2 2 0 0 0 46 45 A 3 3 0 0 1 49 42 L 53 42 A 3 3 0 0 1 56 45 L 56 53 A 5 5 0 0 1 51 58 L 18 58 A 10 10 0 0 1 8 48 L 8 16 A 10 10 0 0 1 18 6 Z" fill="url(#enclaveFrame)"/>
+  <rect x="25" y="27" width="16" height="10" rx="3" fill="url(#enclaveBar)"/>
+  <rect x="46" y="27" width="10" height="10" rx="3" fill="url(#enclaveTile)"/>
+</svg>

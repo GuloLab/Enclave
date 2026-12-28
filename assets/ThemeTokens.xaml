@@ -1,0 +1,329 @@
+<!--
+  Enclave — Design Tokens WPF (ThemeTokens.xaml)
+  Système visuel dérivé de Sector (GuloLab) avec accent Indigo minéral / Pervenche.
+  Aucune dépendance externe.
+
+  Usage recommandé en Phase 1 :
+  - Ce dictionnaire expose les palettes préfixées (Dark.*, Light.*) et les 8 teintes
+    personnalisables par zone (ZoneTint.*), ainsi que les constantes géométriques et typographiques.
+  - Un ThemeManager copie les clés du thème actif (Dark.* ou Light.*) vers des clés actives
+    sans préfixe (ex. "Surface.Window", "Accent.Text", "Zone.BodyScrim") référencées via
+    {DynamicResource ...}, ce qui permet le basculement à chaud Clair / Sombre / Contraste élevé.
+  - En mode contraste élevé Windows (SystemParameters.HighContrast == true), ignorer les voiles
+    translucides et mapper directement SystemColors.WindowBrush, WindowTextBrush, HighlightBrush,
+    HighlightTextBrush et ActiveBorderBrush avec une bordure de zone de 2 px.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- =================================================================== -->
+    <!-- 1. Accent Enclave (Indigo minéral / Pervenche — distinct de Sector) -->
+    <!-- =================================================================== -->
+    <Color x:Key="Dark.AccentColor">#6366F1</Color>
+    <Color x:Key="Dark.AccentTextColor">#818CF8</Color>
+    <Color x:Key="Dark.AccentHoverColor">#939DF9</Color>
+    <Color x:Key="Dark.AccentPressedColor">#A5AEFA</Color>
+    <Color x:Key="Dark.AccentPrimaryFillColor">#4F46E5</Color>
+    <Color x:Key="Dark.OnAccentColor">#111315</Color>
+    <Color x:Key="Dark.OnAccentPrimaryFillColor">#FFFFFF</Color>
+
+    <Color x:Key="Light.AccentColor">#4F46E5</Color>
+    <Color x:Key="Light.AccentTextColor">#4338CA</Color>
+    <Color x:Key="Light.AccentHoverColor">#3730A3</Color>
+    <Color x:Key="Light.AccentPressedColor">#312E81</Color>
+    <Color x:Key="Light.AccentPrimaryFillColor">#4338CA</Color>
+    <Color x:Key="Light.OnAccentColor">#FFFFFF</Color>
+    <Color x:Key="Light.OnAccentPrimaryFillColor">#FFFFFF</Color>
+
+    <!-- =================================================================== -->
+    <!-- 2. Surfaces neutres — Centre de contrôle (alignées Sector)          -->
+    <!-- =================================================================== -->
+    <Color x:Key="Dark.WindowColor">#111315</Color>
+    <Color x:Key="Dark.NavColor">#14171B</Color>
+    <Color x:Key="Dark.NavHoverColor">#1B2027</Color>
+    <Color x:Key="Dark.NavSelectedColor">#1E2233</Color>
+    <Color x:Key="Dark.CardColor">#171B20</Color>
+    <Color x:Key="Dark.CardHoverColor">#1C2229</Color>
+    <Color x:Key="Dark.BorderColor">#252D36</Color>
+    <Color x:Key="Dark.DividerColor">#202730</Color>
+    <Color x:Key="Dark.SubtleColor">#1E242B</Color>
+    <Color x:Key="Dark.SubtleHoverColor">#27303A</Color>
+    <Color x:Key="Dark.SubtlePressedColor">#191F26</Color>
+    <Color x:Key="Dark.ControlBorderColor">#303A46</Color>
+    <Color x:Key="Dark.TextColor">#F8FAFC</Color>
+    <Color x:Key="Dark.MutedColor">#94A3B8</Color>
+    <Color x:Key="Dark.DisabledColor">#64748B</Color>
+
+    <Color x:Key="Light.WindowColor">#F8FAFC</Color>
+    <Color x:Key="Light.NavColor">#F1F5F9</Color>
+    <Color x:Key="Light.NavHoverColor">#E2E8F0</Color>
+    <Color x:Key="Light.NavSelectedColor">#E0E7FF</Color>
+    <Color x:Key="Light.CardColor">#FFFFFF</Color>
+    <Color x:Key="Light.CardHoverColor">#F8FAFC</Color>
+    <Color x:Key="Light.BorderColor">#E2E8F0</Color>
+    <Color x:Key="Light.DividerColor">#E2E8F0</Color>
+    <Color x:Key="Light.SubtleColor">#FFFFFF</Color>
+    <Color x:Key="Light.SubtleHoverColor">#F1F5F9</Color>
+    <Color x:Key="Light.SubtlePressedColor">#E2E8F0</Color>
+    <Color x:Key="Light.ControlBorderColor">#CBD5E1</Color>
+    <Color x:Key="Light.TextColor">#111315</Color>
+    <Color x:Key="Light.MutedColor">#475569</Color>
+    <Color x:Key="Light.DisabledColor">#94A3B8</Color>
+
+    <!-- =================================================================== -->
+    <!-- 3. Sémantiques (partagées avec Sector)                              -->
+    <!-- =================================================================== -->
+    <Color x:Key="Dark.OkColor">#34D399</Color>
+    <Color x:Key="Dark.OkFillColor">#12362A</Color>
+    <Color x:Key="Dark.WarningColor">#FDE047</Color>
+    <Color x:Key="Dark.WarningFillColor">#3B3116</Color>
+    <Color x:Key="Dark.DangerColor">#FCA5A5</Color>
+    <Color x:Key="Dark.DangerFillColor">#3F1D21</Color>
+
+    <Color x:Key="Light.OkColor">#047857</Color>
+    <Color x:Key="Light.OkFillColor">#D1FAE5</Color>
+    <Color x:Key="Light.WarningColor">#B45309</Color>
+    <Color x:Key="Light.WarningFillColor">#FEF3C7</Color>
+    <Color x:Key="Light.DangerColor">#DC2626</Color>               <!-- 4,83:1 sur #FFFFFF (aligné Sector) -->
+    <Color x:Key="Light.DangerOnFillColor">#B91C1C</Color>         <!-- 5,30:1 sur DangerFill #FEE2E2 -->
+    <Color x:Key="Light.DangerFillColor">#FEE2E2</Color>
+
+    <!-- =================================================================== -->
+    <!-- 4. Zones posées sur le bureau (voiles opaques sur copie floutée)    -->
+    <!-- =================================================================== -->
+    <Color x:Key="Dark.ZoneBodyScrimColor">#AD111315</Color>       <!-- 68 % -->
+    <Color x:Key="Dark.ZoneHeaderScrimColor">#D1111315</Color>     <!-- 82 % -->
+    <Color x:Key="Dark.ZoneOuterBorderColor">#73000000</Color>     <!-- 45 % -->
+    <Color x:Key="Dark.ZoneInnerHighlightColor">#1AFFFFFF</Color>  <!-- 10 % -->
+    <Color x:Key="Dark.ZoneActiveBorderColor">#818CF8</Color>
+    <Color x:Key="Dark.ZoneMutedColor">#E2E8F0</Color>             <!-- ≥ 5,21:1 sur voile 68 % sur #FFFFFF -->
+    <Color x:Key="Dark.ZoneAccentTextColor">#A5B4FC</Color>        <!-- ≥ 5,45:1 sur en-tête 82 % sur #FFFFFF -->
+    <Color x:Key="Dark.ZoneSelectionFillColor">#33818CF8</Color>   <!-- 20 % -->
+    <Color x:Key="Dark.ZoneHoverFillColor">#14FFFFFF</Color>       <!-- 8 % -->
+    <Color x:Key="Dark.ZoneDropFillColor">#386366F1</Color>        <!-- 22 % -->
+    <Color x:Key="Dark.ZoneSnapGuideColor">#818CF8</Color>
+    <Color x:Key="Dark.PeekBackdropColor">#6B0B0E13</Color>        <!-- 42 % -->
+    <Color x:Key="Dark.IconLabelShadowColor">#D9000000</Color>     <!-- 85 % -->
+
+    <Color x:Key="Light.ZoneBodyScrimColor">#C2F8FAFC</Color>      <!-- 76 % -->
+    <Color x:Key="Light.ZoneHeaderScrimColor">#DBF8FAFC</Color>    <!-- 86 % -->
+    <Color x:Key="Light.ZoneOuterBorderColor">#29111315</Color>    <!-- 16 % -->
+    <Color x:Key="Light.ZoneInnerHighlightColor">#BFFFFFFF</Color> <!-- 75 % -->
+    <Color x:Key="Light.ZoneActiveBorderColor">#4338CA</Color>
+    <Color x:Key="Light.ZoneMutedColor">#334155</Color>            <!-- ≥ 5,55:1 sur voile 76 % sur #000000 -->
+    <Color x:Key="Light.ZoneAccentTextColor">#4338CA</Color>       <!-- ≥ 5,48:1 sur en-tête 86 % sur #000000 -->
+    <Color x:Key="Light.ZoneSelectionFillColor">#264F46E5</Color>  <!-- 15 % -->
+    <Color x:Key="Light.ZoneHoverFillColor">#0F111315</Color>      <!-- 6 % -->
+    <Color x:Key="Light.ZoneDropFillColor">#294F46E5</Color>       <!-- 16 % -->
+    <Color x:Key="Light.ZoneSnapGuideColor">#4338CA</Color>
+    <Color x:Key="Light.PeekBackdropColor">#52111315</Color>       <!-- 32 % -->
+    <Color x:Key="Light.IconLabelShadowColor">#99FFFFFF</Color>    <!-- 60 % -->
+
+    <!-- =================================================================== -->
+    <!-- 5. SolidColorBrush — Thème Sombre (défaut) & Clair                  -->
+    <!-- =================================================================== -->
+    <SolidColorBrush x:Key="Dark.AccentBrush" Color="{StaticResource Dark.AccentColor}"/>
+    <SolidColorBrush x:Key="Dark.AccentTextBrush" Color="{StaticResource Dark.AccentTextColor}"/>
+    <SolidColorBrush x:Key="Dark.AccentHoverBrush" Color="{StaticResource Dark.AccentHoverColor}"/>
+    <SolidColorBrush x:Key="Dark.AccentPressedBrush" Color="{StaticResource Dark.AccentPressedColor}"/>
+    <SolidColorBrush x:Key="Dark.AccentPrimaryFillBrush" Color="{StaticResource Dark.AccentPrimaryFillColor}"/>
+    <SolidColorBrush x:Key="Dark.OnAccentBrush" Color="{StaticResource Dark.OnAccentColor}"/>
+    <SolidColorBrush x:Key="Dark.WindowBrush" Color="{StaticResource Dark.WindowColor}"/>
+    <SolidColorBrush x:Key="Dark.NavBrush" Color="{StaticResource Dark.NavColor}"/>
+    <SolidColorBrush x:Key="Dark.NavHoverBrush" Color="{StaticResource Dark.NavHoverColor}"/>
+    <SolidColorBrush x:Key="Dark.NavSelectedBrush" Color="{StaticResource Dark.NavSelectedColor}"/>
+    <SolidColorBrush x:Key="Dark.CardBrush" Color="{StaticResource Dark.CardColor}"/>
+    <SolidColorBrush x:Key="Dark.CardHoverBrush" Color="{StaticResource Dark.CardHoverColor}"/>
+    <SolidColorBrush x:Key="Dark.BorderBrush" Color="{StaticResource Dark.BorderColor}"/>
+    <SolidColorBrush x:Key="Dark.DividerBrush" Color="{StaticResource Dark.DividerColor}"/>
+    <SolidColorBrush x:Key="Dark.SubtleBrush" Color="{StaticResource Dark.SubtleColor}"/>
+    <SolidColorBrush x:Key="Dark.SubtleHoverBrush" Color="{StaticResource Dark.SubtleHoverColor}"/>
+    <SolidColorBrush x:Key="Dark.SubtlePressedBrush" Color="{StaticResource Dark.SubtlePressedColor}"/>
+    <SolidColorBrush x:Key="Dark.ControlBorderBrush" Color="{StaticResource Dark.ControlBorderColor}"/>
+    <SolidColorBrush x:Key="Dark.TextBrush" Color="{StaticResource Dark.TextColor}"/>
+    <SolidColorBrush x:Key="Dark.MutedBrush" Color="{StaticResource Dark.MutedColor}"/>
+    <SolidColorBrush x:Key="Dark.DisabledBrush" Color="{StaticResource Dark.DisabledColor}"/>
+    <SolidColorBrush x:Key="Dark.OkBrush" Color="{StaticResource Dark.OkColor}"/>
+    <SolidColorBrush x:Key="Dark.OkFillBrush" Color="{StaticResource Dark.OkFillColor}"/>
+    <SolidColorBrush x:Key="Dark.WarningBrush" Color="{StaticResource Dark.WarningColor}"/>
+    <SolidColorBrush x:Key="Dark.WarningFillBrush" Color="{StaticResource Dark.WarningFillColor}"/>
+    <SolidColorBrush x:Key="Dark.DangerBrush" Color="{StaticResource Dark.DangerColor}"/>
+    <SolidColorBrush x:Key="Dark.DangerFillBrush" Color="{StaticResource Dark.DangerFillColor}"/>
+    <SolidColorBrush x:Key="Dark.ZoneBodyScrimBrush" Color="{StaticResource Dark.ZoneBodyScrimColor}"/>
+    <SolidColorBrush x:Key="Dark.ZoneHeaderScrimBrush" Color="{StaticResource Dark.ZoneHeaderScrimColor}"/>
+    <SolidColorBrush x:Key="Dark.ZoneOuterBorderBrush" Color="{StaticResource Dark.ZoneOuterBorderColor}"/>
+    <SolidColorBrush x:Key="Dark.ZoneInnerHighlightBrush" Color="{StaticResource Dark.ZoneInnerHighlightColor}"/>
+    <SolidColorBrush x:Key="Dark.ZoneActiveBorderBrush" Color="{StaticResource Dark.ZoneActiveBorderColor}"/>
+    <SolidColorBrush x:Key="Dark.ZoneMutedBrush" Color="{StaticResource Dark.ZoneMutedColor}"/>
+    <SolidColorBrush x:Key="Dark.ZoneAccentTextBrush" Color="{StaticResource Dark.ZoneAccentTextColor}"/>
+    <SolidColorBrush x:Key="Dark.ZoneSelectionFillBrush" Color="{StaticResource Dark.ZoneSelectionFillColor}"/>
+    <SolidColorBrush x:Key="Dark.ZoneHoverFillBrush" Color="{StaticResource Dark.ZoneHoverFillColor}"/>
+    <SolidColorBrush x:Key="Dark.ZoneDropFillBrush" Color="{StaticResource Dark.ZoneDropFillColor}"/>
+    <SolidColorBrush x:Key="Dark.ZoneSnapGuideBrush" Color="{StaticResource Dark.ZoneSnapGuideColor}"/>
+    <SolidColorBrush x:Key="Dark.PeekBackdropBrush" Color="{StaticResource Dark.PeekBackdropColor}"/>
+
+    <SolidColorBrush x:Key="Light.AccentBrush" Color="{StaticResource Light.AccentColor}"/>
+    <SolidColorBrush x:Key="Light.AccentTextBrush" Color="{StaticResource Light.AccentTextColor}"/>
+    <SolidColorBrush x:Key="Light.AccentHoverBrush" Color="{StaticResource Light.AccentHoverColor}"/>
+    <SolidColorBrush x:Key="Light.AccentPressedBrush" Color="{StaticResource Light.AccentPressedColor}"/>
+    <SolidColorBrush x:Key="Light.AccentPrimaryFillBrush" Color="{StaticResource Light.AccentPrimaryFillColor}"/>
+    <SolidColorBrush x:Key="Light.OnAccentBrush" Color="{StaticResource Light.OnAccentColor}"/>
+    <SolidColorBrush x:Key="Light.WindowBrush" Color="{StaticResource Light.WindowColor}"/>
+    <SolidColorBrush x:Key="Light.NavBrush" Color="{StaticResource Light.NavColor}"/>
+    <SolidColorBrush x:Key="Light.NavHoverBrush" Color="{StaticResource Light.NavHoverColor}"/>
+    <SolidColorBrush x:Key="Light.NavSelectedBrush" Color="{StaticResource Light.NavSelectedColor}"/>
+    <SolidColorBrush x:Key="Light.CardBrush" Color="{StaticResource Light.CardColor}"/>
+    <SolidColorBrush x:Key="Light.CardHoverBrush" Color="{StaticResource Light.CardHoverColor}"/>
+    <SolidColorBrush x:Key="Light.BorderBrush" Color="{StaticResource Light.BorderColor}"/>
+    <SolidColorBrush x:Key="Light.DividerBrush" Color="{StaticResource Light.DividerColor}"/>
+    <SolidColorBrush x:Key="Light.SubtleBrush" Color="{StaticResource Light.SubtleColor}"/>
+    <SolidColorBrush x:Key="Light.SubtleHoverBrush" Color="{StaticResource Light.SubtleHoverColor}"/>
+    <SolidColorBrush x:Key="Light.SubtlePressedBrush" Color="{StaticResource Light.SubtlePressedColor}"/>
+    <SolidColorBrush x:Key="Light.ControlBorderBrush" Color="{StaticResource Light.ControlBorderColor}"/>
+    <SolidColorBrush x:Key="Light.TextBrush" Color="{StaticResource Light.TextColor}"/>
+    <SolidColorBrush x:Key="Light.MutedBrush" Color="{StaticResource Light.MutedColor}"/>
+    <SolidColorBrush x:Key="Light.DisabledBrush" Color="{StaticResource Light.DisabledColor}"/>
+    <SolidColorBrush x:Key="Light.OkBrush" Color="{StaticResource Light.OkColor}"/>
+    <SolidColorBrush x:Key="Light.OkFillBrush" Color="{StaticResource Light.OkFillColor}"/>
+    <SolidColorBrush x:Key="Light.WarningBrush" Color="{StaticResource Light.WarningColor}"/>
+    <SolidColorBrush x:Key="Light.WarningFillBrush" Color="{StaticResource Light.WarningFillColor}"/>
+    <SolidColorBrush x:Key="Light.DangerBrush" Color="{StaticResource Light.DangerColor}"/>
+    <SolidColorBrush x:Key="Light.DangerOnFillBrush" Color="{StaticResource Light.DangerOnFillColor}"/>
+    <SolidColorBrush x:Key="Light.DangerFillBrush" Color="{StaticResource Light.DangerFillColor}"/>
+    <SolidColorBrush x:Key="Light.ZoneBodyScrimBrush" Color="{StaticResource Light.ZoneBodyScrimColor}"/>
+    <SolidColorBrush x:Key="Light.ZoneHeaderScrimBrush" Color="{StaticResource Light.ZoneHeaderScrimColor}"/>
+    <SolidColorBrush x:Key="Light.ZoneOuterBorderBrush" Color="{StaticResource Light.ZoneOuterBorderColor}"/>
+    <SolidColorBrush x:Key="Light.ZoneInnerHighlightBrush" Color="{StaticResource Light.ZoneInnerHighlightColor}"/>
+    <SolidColorBrush x:Key="Light.ZoneActiveBorderBrush" Color="{StaticResource Light.ZoneActiveBorderColor}"/>
+    <SolidColorBrush x:Key="Light.ZoneMutedBrush" Color="{StaticResource Light.ZoneMutedColor}"/>
+    <SolidColorBrush x:Key="Light.ZoneAccentTextBrush" Color="{StaticResource Light.ZoneAccentTextColor}"/>
+    <SolidColorBrush x:Key="Light.ZoneSelectionFillBrush" Color="{StaticResource Light.ZoneSelectionFillColor}"/>
+    <SolidColorBrush x:Key="Light.ZoneHoverFillBrush" Color="{StaticResource Light.ZoneHoverFillColor}"/>
+    <SolidColorBrush x:Key="Light.ZoneDropFillBrush" Color="{StaticResource Light.ZoneDropFillColor}"/>
+    <SolidColorBrush x:Key="Light.ZoneSnapGuideBrush" Color="{StaticResource Light.ZoneSnapGuideColor}"/>
+    <SolidColorBrush x:Key="Light.PeekBackdropBrush" Color="{StaticResource Light.PeekBackdropColor}"/>
+
+    <!-- =================================================================== -->
+    <!-- 6. Palette encadrée — 8 teintes personnalisables par zone           -->
+    <!--    (liseré 2 px + tint subtil 8–12 % uniquement, jamais fond plein) -->
+    <!-- =================================================================== -->
+    <Color x:Key="ZoneTint.Dark.Graphite">#64748B</Color>
+    <Color x:Key="ZoneTint.Light.Graphite">#475569</Color>
+    <Color x:Key="ZoneTint.Dark.Indigo">#818CF8</Color>
+    <Color x:Key="ZoneTint.Light.Indigo">#4F46E5</Color>
+    <Color x:Key="ZoneTint.Dark.Teal">#2DD4BF</Color>
+    <Color x:Key="ZoneTint.Light.Teal">#0F766E</Color>
+    <Color x:Key="ZoneTint.Dark.SlateBlue">#60A5FA</Color>
+    <Color x:Key="ZoneTint.Light.SlateBlue">#2563EB</Color>
+    <Color x:Key="ZoneTint.Dark.Emerald">#34D399</Color>
+    <Color x:Key="ZoneTint.Light.Emerald">#059669</Color>
+    <Color x:Key="ZoneTint.Dark.Amber">#FBBF24</Color>
+    <Color x:Key="ZoneTint.Light.Amber">#B45309</Color>
+    <Color x:Key="ZoneTint.Dark.Plum">#C084FC</Color>
+    <Color x:Key="ZoneTint.Light.Plum">#7E22CE</Color>
+    <Color x:Key="ZoneTint.Dark.Terracotta">#FB923C</Color>
+    <Color x:Key="ZoneTint.Light.Terracotta">#C2410C</Color>
+
+    <!-- =================================================================== -->
+    <!-- 7. Typographie (identique Sector + Space Grotesk pour wordmark)     -->
+    <!-- =================================================================== -->
+    <FontFamily x:Key="Font.Brand">Space Grotesk, Segoe UI Variable Display, Segoe UI</FontFamily>
+    <FontFamily x:Key="Font.Display">Segoe UI Variable Display Semibold, Segoe UI Variable Display, Segoe UI</FontFamily>
+    <FontFamily x:Key="Font.Text">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="Font.TextSemibold">Segoe UI Variable Text Semibold, Segoe UI Semibold, Segoe UI</FontFamily>
+    <FontFamily x:Key="Font.Mono">Cascadia Mono, IBM Plex Mono, Consolas</FontFamily>
+    <FontFamily x:Key="Font.Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+    <!-- Tailles en DIP (96 dpi) : 20pt ≈ 26.67, 11pt ≈ 14.67, 10.5pt = 14, 9pt = 12 -->
+    <sys:Double x:Key="FontSize.PageTitle">26.67</sys:Double>
+    <sys:Double x:Key="FontSize.CardTitle">14.67</sys:Double>
+    <sys:Double x:Key="FontSize.Body">14</sys:Double>
+    <sys:Double x:Key="FontSize.ZoneTitle">13</sys:Double>
+    <sys:Double x:Key="FontSize.Caption">12</sys:Double>
+    <sys:Double x:Key="FontSize.IconLabel">12</sys:Double>
+
+    <!-- =================================================================== -->
+    <!-- 8. Glyphes métier (Segoe Fluent Icons)                              -->
+    <!--    Zone discrète : ŒIL BARRÉ (jamais un cadenas)                    -->
+    <!-- =================================================================== -->
+    <sys:String x:Key="Glyph.PrivateZone">&#xED1A;</sys:String>       <!-- Hide / Eye-off (WDA_EXCLUDEFROMCAPTURE) -->
+    <sys:String x:Key="Glyph.LockedZone">&#xE72E;</sys:String>        <!-- Lock (position verrouillée) -->
+    <sys:String x:Key="Glyph.FolderZone">&#xE8B7;</sys:String>        <!-- Folder -->
+    <sys:String x:Key="Glyph.SmartZone">&#xE721;</sys:String>         <!-- Search -->
+    <sys:String x:Key="Glyph.InboxZone">&#xE8DE;</sys:String>         <!-- Inbox ("À trier") -->
+    <sys:String x:Key="Glyph.ChevronDown">&#xE70D;</sys:String>       <!-- ChevronDown (enroulée) -->
+    <sys:String x:Key="Glyph.ChevronUp">&#xE70E;</sys:String>         <!-- ChevronUp (dépliée) -->
+
+    <!-- =================================================================== -->
+    <!-- 9. Géométrie, rayons, épaisseurs, espacements                       -->
+    <!-- =================================================================== -->
+    <CornerRadius x:Key="Radius.Card">8</CornerRadius>
+    <CornerRadius x:Key="Radius.Zone">8</CornerRadius>
+    <CornerRadius x:Key="Radius.Control">4</CornerRadius>
+    <CornerRadius x:Key="Radius.Pill">999</CornerRadius>
+
+    <Thickness x:Key="Border.Thin">1</Thickness>
+    <Thickness x:Key="Border.Focus">2</Thickness>
+    <Thickness x:Key="Padding.Card">16</Thickness>
+    <Thickness x:Key="Padding.ZoneBody">8</Thickness>
+    <Thickness x:Key="Padding.ZoneHeader">12,0,8,0</Thickness>
+
+    <sys:Double x:Key="Size.NavWidth">240</sys:Double>
+    <sys:Double x:Key="Size.NavActiveBarWidth">3</sys:Double>
+    <sys:Double x:Key="Size.NavActiveBarHeight">16</sys:Double>
+    <sys:Double x:Key="Size.ControlMinHeight">32</sys:Double>
+    <sys:Double x:Key="Size.ZoneHeaderHeight">34</sys:Double>
+    <sys:Double x:Key="Size.ZoneHeaderHeightCompact">30</sys:Double>
+    <sys:Double x:Key="Size.ZoneGridCellWidth">88</sys:Double>
+    <sys:Double x:Key="Size.ZoneGridCellHeight">84</sys:Double>
+    <sys:Double x:Key="Size.ZoneIconSize">40</sys:Double>
+    <sys:Double x:Key="Size.ZoneMinOpacity">0.62</sys:Double>
+    <sys:Double x:Key="Size.ZoneDefaultTintStrength">0.10</sys:Double>
+    <sys:Double x:Key="Size.ZoneBlurRadius">24</sys:Double>
+    <sys:Double x:Key="Size.SnapDistance">10</sys:Double>
+
+    <!-- Durées fonctionnelles (ms) — 0 ms si SystemParameters.ClientAreaAnimation == false -->
+    <sys:Int32 x:Key="Motion.HoverMs">90</sys:Int32>
+    <sys:Int32 x:Key="Motion.RollUpMs">140</sys:Int32>
+    <sys:Int32 x:Key="Motion.PeekMs">120</sys:Int32>
+
+    <!-- =================================================================== -->
+    <!-- 10. Dégradés de marque (logo E-Enclave), touches kbd & élévations   -->
+    <!-- =================================================================== -->
+    <Color x:Key="Brand.FrameStartColor">#4338CA</Color>
+    <Color x:Key="Brand.FrameEndColor">#5B52F0</Color>
+    <Color x:Key="Brand.BarStartColor">#6366F1</Color>
+    <Color x:Key="Brand.BarEndColor">#818CF8</Color>
+    <Color x:Key="Brand.TileStartColor">#A5B4FC</Color>
+    <Color x:Key="Brand.TileEndColor">#C7D2FE</Color>
+
+    <Color x:Key="Dark.KbdFillColor">#1E242B</Color>
+    <Color x:Key="Dark.KbdBorderColor">#334155</Color>
+    <Color x:Key="Light.KbdFillColor">#F1F5F9</Color>
+    <Color x:Key="Light.KbdBorderColor">#CBD5E1</Color>
+
+    <Color x:Key="Dark.FilterBarFillColor">#E6171B20</Color>      <!-- 90 % -->
+    <Color x:Key="Dark.MatchHighlightFillColor">#40818CF8</Color> <!-- 25 % -->
+    <Color x:Key="Light.FilterBarFillColor">#F0FFFFFF</Color>     <!-- 94 % -->
+    <Color x:Key="Light.MatchHighlightFillColor">#334F46E5</Color><!-- 20 % -->
+
+    <SolidColorBrush x:Key="Dark.KbdFillBrush" Color="{StaticResource Dark.KbdFillColor}"/>
+    <SolidColorBrush x:Key="Dark.KbdBorderBrush" Color="{StaticResource Dark.KbdBorderColor}"/>
+    <SolidColorBrush x:Key="Light.KbdFillBrush" Color="{StaticResource Light.KbdFillColor}"/>
+    <SolidColorBrush x:Key="Light.KbdBorderBrush" Color="{StaticResource Light.KbdBorderColor}"/>
+    <SolidColorBrush x:Key="Dark.FilterBarFillBrush" Color="{StaticResource Dark.FilterBarFillColor}"/>
+    <SolidColorBrush x:Key="Dark.MatchHighlightFillBrush" Color="{StaticResource Dark.MatchHighlightFillColor}"/>
+    <SolidColorBrush x:Key="Light.FilterBarFillBrush" Color="{StaticResource Light.FilterBarFillColor}"/>
+    <SolidColorBrush x:Key="Light.MatchHighlightFillBrush" Color="{StaticResource Light.MatchHighlightFillColor}"/>
+
+    <sys:Double x:Key="Opacity.PeekDimmed">0.35</sys:Double>
+    <sys:Double x:Key="Elevation.ZoneShadowBlur">18</sys:Double>
+    <sys:Double x:Key="Elevation.ZoneShadowOpacity">0.32</sys:Double>
+    <sys:Double x:Key="Elevation.FlyoutShadowBlur">24</sys:Double>
+    <sys:Double x:Key="Elevation.PeekShadowBlur">36</sys:Double>
+    <sys:Double x:Key="Elevation.PeekShadowOpacity">0.48</sys:Double>
+    <sys:Double x:Key="Size.ZoneTopSpecularHeight">1</sys:Double>
+    <sys:Double x:Key="Size.ZoneNoiseOpacity">0.018</sys:Double>
+
+</ResourceDictionary>

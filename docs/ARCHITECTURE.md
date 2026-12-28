@@ -1,0 +1,118 @@
+# Architecture
+
+Pour qui développe Enclave. Le *pourquoi* des fonctions est dans le [PRD](PRD.md), l'apparence dans [DESIGN](../DESIGN.md), les mesures dans [PHASE-0](../PHASE-0.md).
+
+## Vue d'ensemble
+
+Un seul exécutable, trois modes :
+
+| Mode | Rôle | Durée de vie |
+|---|---|---|
+| *(aucun)* | L'application : zones, icône de notification, réglages | Toute la session |
+| `--watchdog <pid>` | Attend la fin de l'application, puis réaffiche les icônes natives | Celle de l'application |
+| `--shell-host` | Affiche les menus contextuels de Windows, hors du processus principal | Démarré au premier clic droit, arrêté après 2 min sans usage |
+
+```
+src/Enclave/
+  Core/    logique pure : modèle, dispositions, filtres, règles, enregistrement, annulation. Ni WPF, ni Win32.
+  Shell/   Windows : bureau, icônes, fichiers, écrans, menus. Le seul endroit avec du P/Invoke.
+  UI/      WPF : zones, recherche, premier lancement, réglages, thème.
+tests/
+  Enclave.Tests/   programme de tests de Core, sans dépendance, lancé sur la machine réelle
+  vm/              essais complets dans Windows Sandbox (voir PROMPT-TESTS)
+```
+
+**Règle de dépendance :** `UI` utilise `Shell` et `Core`, `Shell` utilise `Core`, `Core` n'utilise rien.
+
+## Les cinq décisions qui tiennent tout
+
+### 1. La configuration est la seule vérité, et seul un geste l'écrit
+Le modèle garde la position **voulue** ; les fenêtres montrent une position **calculée**. Le calcul va toujours du modèle vers l'écran. Seules les fins de geste (déplacer, redimensionner) font le chemin inverse. Un événement système relance le calcul et n'écrit jamais.
+
+### 2. Une position appartient à un écran
+Une zone retient l'identifiant matériel de son écran (`IDesktopWallpaper.GetMonitorDevicePathAt`), le coin le plus proche et sa distance à ce coin, en unités indépendantes du DPI. Si l'écran manque, elle est affichée à une place libre de l'écran principal, sans modifier le modèle.
+
+### 3. Les zones sont des fenêtres ordinaires, au niveau du bureau
+Elles restent en bas de pile. Quand Windows montre le bureau, il passe au-dessus d'une fenêtre témoin : les zones deviennent alors prioritaires, puis redescendent. Aucun rattachement à l'Explorateur, donc rien à réparer s'il redémarre, hormis retrouver sa nouvelle fenêtre.
+
+### 4. Les fichiers restent où ils sont
+Une zone classique contient des **clés** (noms Shell complets), pas des fichiers. Un élément du bureau sans zone est montré dans « À trier ». Les vraies opérations passent par `IFileOperation`, avec les mêmes questions que l'Explorateur, et la Corbeille.
+
+### 5. Rien de lent sur le thread d'interface
+Icônes, cibles de raccourcis et contenu des dossiers sont lus sur des threads dédiés. L'interface affiche d'abord le nom, puis l'icône dès qu'elle est lue.
+
+## Les zones de la phase 2
+
+| Sujet | Fonctionnement |
+|---|---|
+| **Contenu** | Un `Reader` par source : le bureau, un dossier ou une recherche. Il lit sur son propre thread, surveille le dossier et prévient l'interface. `Changed` nul veut dire « dossier introuvable ». |
+| **Surveillance** | Seuls les disques fixes sont surveillés, car une surveillance empêcherait d'éjecter une clé USB. Les autres sont relus toutes les 10 s. L'attente entre deux lectures vaut au moins 20 fois la durée de la dernière : une grosse recherche ne prend jamais plus de 5 % d'un cœur. **Limite connue :** Windows refuse de renommer un dossier dont un sous-dossier est surveillé ; il faut fermer la zone d'abord. Les notifications du Shell (`SHChangeNotifyRegister`) lèveraient cette limite. |
+| **Règles** | Évaluées à l'affichage par `Config.Distribute`, sans rien écrire. Ordre : liste de la zone (posé à la main), puis première règle vraie, puis « À trier ». Supprimer une règle rend tout comme avant. |
+| **Onglets** | Des zones de même `Group`, avec la même place. `Front` désigne celle qui est affichée ; il n'y a qu'une fenêtre par groupe. |
+| **Affichage** | 300 éléments au plus par zone ; filtre et recherche portent sur la totalité. Les cellules sont créées par tranches de 40 quand le défilement s'en approche, et le champ de renommage seulement pendant un renommage : avec un dossier de 2 000 fichiers, la mémoire est passée de 167 à 81 Mo. |
+| **Peek** | `RegisterHotKey`, donc aucun hook. Les zones passent au premier plan au-dessus d'un voile, qui est une fenêtre noire de Windows à opacité fixe : WPF retire la transparence à ses propres fenêtres opaques. Peek se referme dès qu'une autre application passe devant. |
+
+## La phase 3
+
+| Sujet | Fonctionnement |
+|---|---|
+| **Pourquoi est-ce ici ?** | `Config.Why` répond avec les mêmes fonctions que l'affichage : l'explication ne peut pas diverger du résultat. La date d'un placement à la main est dans `placed`, séparée des zones. |
+| **Effet d'une règle** | L'éditeur travaille sur une copie. `Config.Effect` répartit le bureau deux fois, avec et sans le changement, et liste les différences. Rien n'est écrit avant « Appliquer ». |
+| **Règles apprises** | `Config.Learn` compte les fichiers de même extension rangés à la main dans une zone ; au troisième, une carte propose la règle. La question est notée dans les réglages, hors de portée de Ctrl+Z : elle n'est jamais reposée. |
+| **Contextes** | Trois sources : fenêtre au premier plan (l'événement déjà écouté pour l'ancrage), bureau virtuel (registre) et écrans. `Config.Shape` dit quelles zones cacher ou enrouler. La disposition est calculée **avant**, comme si le contexte n'existait pas : une zone ne peut donc pas bouger. Peek suspend les contextes. |
+| **Zones discrètes** | `SetWindowDisplayAffinity`, posé avant le premier contenu affiché. Un onglet discret protège toute la fenêtre. La recherche, les réglages et les cartes d'Enclave sont protégés tant qu'une zone discrète existe, et ses infobulles sont supprimées, car ce sont des fenêtres à part. Restent visibles dans une capture : les menus et les notifications, qui peuvent citer un nom de zone ou de fichier. |
+| **Ménage** | `Cleanup.Scan` lit, ne modifie rien. Un thread par disque ou serveur, 5 s pour répondre ; sans réponse, la cible est « injoignable ». Un fichier présent seulement en ligne n'est jamais lu, car le lire le téléchargerait. |
+| **Historique** | Chaque vignette est dessinée depuis le JSON d'un instantané ou d'une sauvegarde, avec le calcul de disposition réel. Aucune image n'est stockée. |
+
+Dernière application utilisée : le bureau, la barre des tâches, le menu Démarrer et Enclave ne comptent pas, sinon regarder ses zones terminerait le contexte.
+
+Si un autre logiciel tient déjà le raccourci de Peek, Windows lui donne la touche et Enclave ne la voit jamais. Enclave le signale au lancement ; dans les réglages, le champ ne change pas.
+
+## Circulation
+
+```
+geste ──► Session.Modifier() ──► instantané pour Ctrl+Z ──► modèle ──► enregistrement différé (0,5 s)
+                                                              │
+événement système (écran, DPI) ──────────────► calcul ◄───────┘──► fenêtres
+bureau ou dossier modifié ──► Reader ──► relecture ──► listes, puis règles, reste dans « À trier »
+```
+
+## Données
+
+Dossier `%LOCALAPPDATA%\Enclave` (ou `--config <dossier>`) :
+
+| Fichier | Contenu |
+|---|---|
+| `config.json` | Version, réglages, règles, contextes, zones et leurs éléments, dates de placement. Les champs des phases 2 et 3 sont facultatifs : un fichier de la phase 1 se lit sans conversion |
+| `sauvegardes\` | 10 dernières versions, une au plus toutes les 10 min, et une avant chaque migration |
+| `instantanes\` | Dispositions nommées par l'utilisateur ou prises avant une action de masse |
+| `icones-masquees` | Présent tant qu'Enclave masque les icônes natives |
+
+Écriture dans un fichier temporaire, vidage sur disque, puis remplacement atomique. À la lecture, un fichier illisible est mis de côté et la dernière sauvegarde valide est restaurée, avec un message.
+
+## Sûreté
+
+- **Icônes natives** : masquées par `IFolderView2` (`FWF_NOICONS`). Réaffichées à la fermeture, par la surveillance après un plantage, et au lancement suivant si les deux ont été tués.
+- **Relevé vide** : autour d'un masquage, l'Explorateur annonce 0 élément pendant environ 90 ms. Un relevé vide n'est jamais pris pour un bureau vide.
+- **Fichiers du bureau** : lus sur le disque. La vue de l'Explorateur ne sert qu'aux éléments sans fichier, comme la Corbeille : après trois raccourcis puis trois fichiers créés coup sur coup, elle ignorait encore ces derniers 25 s plus tard.
+- **Menus** : une extension tierce qui plante emporte l'hôte, pas les zones. L'hôte rend le premier plan à la zone quand le menu se ferme, sinon le clavier resterait dans sa fenêtre invisible.
+- **Souris sur le bureau** : lue par *raw input*, seulement quand le pointeur est au-dessus du bureau nu (contrôle toutes les 200 ms, car Windows n'annonce pas un clic sur le bureau). Aucun hook clavier ; le clavier n'est lu que dans les fenêtres d'Enclave.
+
+## Rendu
+
+Fenêtre opaque qui peint une copie réduite et floutée du fond d'écran, puis les voiles de `ThemeTokens.xaml`. Rendu logiciel : 88 Mo de mémoire privée au lieu de 149 pendant la phase 0.
+
+## Choix écartés
+
+| Écarté | Raison |
+|---|---|
+| Rattacher les zones à la fenêtre de l'Explorateur | Fragile à chaque version de Windows, et empêche l'exclusion des captures |
+| Fenêtres WPF transparentes | Inutiles avec une copie du fond, et sans flou |
+| Hook clavier ou souris global | Cause de la perte d'AltGr chez un concurrent |
+| Un fichier par zone, ou une base de données | Un seul petit JSON suffit et se restaure d'un bloc |
+| Déplacement natif des fenêtres (`WM_MOVING`) | Dernier pas perdu, et aimantation impossible à garantir : la zone capture elle-même la souris |
+| Écrire le résultat d'une règle dans la zone | Impossible ensuite de distinguer un choix de l'utilisateur d'un effet de règle, ni de tout défaire en supprimant la règle |
+| Index de recherche de Windows | Dépend d'un service qui peut être arrêté ou ne pas couvrir le dossier ; un parcours borné suffit |
+| Interface COM des bureaux virtuels | Non documentée, elle change à chaque version de Windows ; le registre suffit pour savoir lequel est affiché |
+| Contexte qui déplace des zones | La place d'une zone est à l'utilisateur ; montrer, cacher et enrouler suffisent |
+| Bibliothèque de tests | Un programme de vérification suffit à la logique pure |

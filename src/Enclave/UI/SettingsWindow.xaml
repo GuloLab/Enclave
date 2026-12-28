@@ -1,0 +1,68 @@
+<Window x:Class="Enclave.UI.SettingsWindow" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="clr-namespace:Enclave.UI"
+        Title="{ui:Text SettingsTitle}" Width="860" Height="660" MinWidth="640" MinHeight="420" WindowStartupLocation="CenterScreen" UseLayoutRounding="True" Background="{DynamicResource WindowBrush}" FontFamily="{StaticResource Font.Text}" FontSize="{StaticResource FontSize.Body}">
+  <DockPanel>
+    <Border DockPanel.Dock="Left" Width="{StaticResource Size.NavWidth}" Background="{DynamicResource NavBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+      <StackPanel Margin="0,16">
+        <TextBlock Text="Enclave" FontFamily="{StaticResource Font.Brand}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="20,0,0,16"/>
+        <RadioButton x:Name="NavOptions" Style="{StaticResource Nav}" GroupName="nav" Content="{ui:Text PageOptions}" IsChecked="True" Checked="Navigate"/>
+        <RadioButton x:Name="NavRules" Style="{StaticResource Nav}" GroupName="nav" Content="{ui:Text PageRules}" Checked="Navigate"/>
+        <RadioButton x:Name="NavContexts" Style="{StaticResource Nav}" GroupName="nav" Content="{ui:Text PageContexts}" Checked="Navigate"/>
+        <RadioButton x:Name="NavHistory" Style="{StaticResource Nav}" GroupName="nav" Content="{ui:Text PageHistory}" Checked="Navigate"/>
+        <RadioButton x:Name="NavClean" Style="{StaticResource Nav}" GroupName="nav" Content="{ui:Text PageClean}" Checked="Navigate"/>
+      </StackPanel>
+    </Border>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+      <Grid Margin="32,24">
+        <StackPanel x:Name="Options">
+          <TextBlock Text="{ui:Text PageOptions}" FontFamily="{StaticResource Font.Display}" FontSize="{StaticResource FontSize.PageTitle}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,16"/>
+          <Border Style="{StaticResource Card}"><DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><RadioButton x:Name="Auto" Content="{ui:Text ThemeAuto}" Checked="Changed"/><RadioButton x:Name="Dark" Content="{ui:Text ThemeDark}" Margin="4,0" Checked="Changed"/><RadioButton x:Name="Light" Content="{ui:Text ThemeLight}" Checked="Changed"/></StackPanel>
+            <TextBlock Text="{ui:Text Appearance}" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/></DockPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Hover" Content="{ui:Text Hover}" Checked="Changed" Unchecked="Changed"/><TextBlock Text="{ui:Text HoverHint}" Style="{StaticResource Hint}" Margin="30,2,0,0"/></StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Snap" Content="{ui:Text SnapTitle}" Checked="Changed" Unchecked="Changed"/><TextBlock Text="{ui:Text SnapHint}" Style="{StaticResource Hint}" Margin="30,2,0,0"/></StackPanel></Border>
+          <Border Style="{StaticResource Card}"><DockPanel>
+            <TextBox x:Name="PeekKey" DockPanel.Dock="Right" Width="170" Height="32" IsReadOnly="True" IsReadOnlyCaretVisible="False" VerticalAlignment="Center" Margin="16,0,0,0" AutomationProperties.Name="{ui:Text PeekSetting}" PreviewKeyDown="PeekTyped"/>
+            <StackPanel><TextBlock Text="{ui:Text PeekSetting}" Foreground="{DynamicResource TextBrush}"/><TextBlock x:Name="PeekHint" Text="{ui:Text PeekSettingHint}" Style="{StaticResource Hint}" Margin="0,2,0,0" AutomationProperties.LiveSetting="Polite"/></StackPanel></DockPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="AutoStart" Content="{ui:Text AutoStart}" Checked="AutoStartClick" Unchecked="AutoStartClick"/><TextBlock Text="{ui:Text AutoStartHint}" Style="{StaticResource Hint}" Margin="30,2,0,0"/></StackPanel></Border>
+        </StackPanel>
+        <StackPanel x:Name="Rules" Visibility="Collapsed">
+          <TextBlock Text="{ui:Text PageRules}" FontFamily="{StaticResource Font.Display}" FontSize="{StaticResource FontSize.PageTitle}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
+          <TextBlock Text="{ui:Text RulesText}" Style="{StaticResource Hint}" Margin="0,0,0,16"/>
+          <StackPanel x:Name="RuleRows"/>
+          <Button x:Name="AddRule" Style="{StaticResource Primary}" Content="{ui:Text RuleAdd}" HorizontalAlignment="Left" Margin="0,8,0,0" Click="AddRuleClick"/>
+        </StackPanel>
+        <StackPanel x:Name="Contexts" Visibility="Collapsed">
+          <TextBlock Text="{ui:Text PageContexts}" FontFamily="{StaticResource Font.Display}" FontSize="{StaticResource FontSize.PageTitle}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
+          <TextBlock Text="{ui:Text ContextsText}" Style="{StaticResource Hint}" Margin="0,0,0,16"/>
+          <TextBlock x:Name="NowText" Style="{StaticResource Hint}" Margin="0,0,0,16"/>
+          <StackPanel x:Name="ContextRows"/>
+          <Button x:Name="AddContext" Style="{StaticResource Primary}" Content="{ui:Text CtxAdd}" HorizontalAlignment="Left" Margin="0,8,0,0" Click="AddContextClick"/>
+        </StackPanel>
+        <StackPanel x:Name="Snapshots" Visibility="Collapsed">
+          <TextBlock Text="{ui:Text PageHistory}" FontFamily="{StaticResource Font.Display}" FontSize="{StaticResource FontSize.PageTitle}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
+          <TextBlock Text="{ui:Text HistoryText}" Style="{StaticResource Hint}" Margin="0,0,0,16"/>
+          <DockPanel Margin="0,0,0,16"><Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="{ui:Text Save}" Margin="8,0,0,0" IsDefault="True" Click="SaveClick"/><TextBox x:Name="SnapshotName" Height="32" MaxLength="60" AutomationProperties.Name="{ui:Text SnapshotName}"/></DockPanel>
+          <TextBlock x:Name="NoPast" Text="{ui:Text NoSnapshot}" Style="{StaticResource Hint}" Visibility="Collapsed"/>
+          <ListBox x:Name="Film" Background="Transparent" BorderThickness="0" AutomationProperties.Name="{ui:Text PageHistory}" VirtualizingPanel.ScrollUnit="Pixel" ItemContainerStyle="{StaticResource Cell.Film}" SelectionChanged="ShowPast" PreviewMouseLeftButtonDown="FilmDown" PreviewMouseLeftButtonUp="FilmUp" PreviewMouseWheel="FilmWheel" KeyDown="FilmKey">
+            <ListBox.Template><ControlTemplate TargetType="ListBox"><ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" CanContentScroll="True" Focusable="False"><ItemsPresenter Margin="0,0,0,8"/></ScrollViewer></ControlTemplate></ListBox.Template>
+            <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+            <ListBox.ItemTemplate><DataTemplate><StackPanel Margin="7,7,7,5">
+              <Border Width="160" Height="100" Background="{DynamicResource NavBrush}" CornerRadius="4"><Image Source="{Binding Picture}" Stretch="None" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+              <TextBlock Text="{Binding Name}" Width="160" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextBrush}" Margin="0,6,0,0"/><TextBlock Text="{Binding Date}" Style="{StaticResource Hint}"/></StackPanel></DataTemplate></ListBox.ItemTemplate>
+          </ListBox>
+          <Border x:Name="Look" Style="{StaticResource Card}" Visibility="Collapsed" Margin="0,8,0,0"><StackPanel>
+            <DockPanel><Button x:Name="RestoreButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="{ui:Text Restore}" Margin="16,0,0,0" VerticalAlignment="Center" Click="RestoreClick"/>
+              <StackPanel><TextBlock x:Name="LookName" Foreground="{DynamicResource TextBrush}" FontFamily="{StaticResource Font.TextSemibold}" TextWrapping="Wrap"/><TextBlock x:Name="LookText" Style="{StaticResource Hint}" Margin="0,2,0,0" AutomationProperties.LiveSetting="Polite"/></StackPanel></DockPanel>
+            <Image x:Name="Big" Stretch="None" HorizontalAlignment="Left" Margin="0,12,0,0" AutomationProperties.Name="{ui:Text PreviewName}"/>
+          </StackPanel></Border>
+        </StackPanel>
+        <StackPanel x:Name="Clean" Visibility="Collapsed">
+          <TextBlock Text="{ui:Text PageClean}" FontFamily="{StaticResource Font.Display}" FontSize="{StaticResource FontSize.PageTitle}" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
+          <TextBlock Text="{ui:Text CleanText}" Style="{StaticResource Hint}" Margin="0,0,0,16"/>
+          <StackPanel x:Name="CleanRows"/>
+          <Button x:Name="CleanButton" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,8,0,0" Click="CleanClick"/>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

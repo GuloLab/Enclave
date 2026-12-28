@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="Enclave — Tidy your desktop">
+  <defs>
+    <pattern id="bgGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#F8FAFC" stroke-opacity="0.032" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="gridFade" cx="50%" cy="50%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="gridMask">
+      <rect width="1280" height="640" fill="url(#gridFade)"/>
+    </mask>
+    <radialGradient id="glow" cx="24%" cy="46%" r="50%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#4338CA" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#111315" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowRight" cx="80%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#111315" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="spFrame" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4338CA"/>
+      <stop offset="100%" stop-color="#5B52F0"/>
+    </linearGradient>
+    <linearGradient id="spBar" x1="25" y1="27" x2="41" y2="37" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="spTile" x1="46" y1="27" x2="56" y2="37" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A5B4FC"/>
+      <stop offset="100%" stop-color="#C7D2FE"/>
+    </linearGradient>
+    <linearGradient id="zoneTopSpec" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.04"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background + subtle engineering grid -->
+  <rect width="1280" height="640" fill="#111315"/>
+  <rect width="1280" height="640" fill="url(#bgGrid)" mask="url(#gridMask)"/>
+  <rect width="1280" height="640" fill="url(#glow)"/>
+  <rect width="1280" height="640" fill="url(#glowRight)"/>
+
+  <!-- Top hairline & footer signature -->
+  <line x1="0" y1="0" x2="1280" y2="0" stroke="#1E242B" stroke-width="2"/>
+  <rect x="88" y="548" width="44" height="4" rx="2" fill="#818CF8"/>
+  <text x="146" y="555" fill="#94A3B8" font-family="'IBM Plex Mono', 'Cascadia Mono', ui-monospace, monospace" font-size="15" font-weight="500" letter-spacing="0.06em">GULOLAB · WINDOWS 11</text>
+
+  <!-- Realistic Desktop Composition on the Right -->
+  <g transform="translate(808, 128)">
+    <!-- Subtle outer desktop frame -->
+    <rect x="-14" y="-14" width="432" height="412" rx="16" fill="#0B0E13" fill-opacity="0.55" stroke="#252D36" stroke-width="1"/>
+
+    <!-- Mini floating Peek bar -->
+    <g transform="translate(0, 0)">
+      <rect x="0" y="0" width="404" height="36" rx="8" fill="#171B20" stroke="#818CF8" stroke-opacity="0.7" stroke-width="1"/>
+      <circle cx="19" cy="18" r="5.5" fill="none" stroke="#818CF8" stroke-width="1.5"/>
+      <line x1="23" y1="22" x2="27" y2="26" stroke="#818CF8" stroke-width="1.5" stroke-linecap="round"/>
+      <text x="38" y="22.5" fill="#94A3B8" font-family="'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif" font-size="12.5">Search across 6 zones&#x2026;</text>
+      <rect x="306" y="8" width="88" height="20" rx="4" fill="#1E242B" stroke="#334155" stroke-width="1"/>
+      <text x="350" y="21.5" text-anchor="middle" fill="#CBD5E1" font-family="'Cascadia Mono', 'IBM Plex Mono', ui-monospace, monospace" font-size="10">Ctrl+Shift+E</text>
+    </g>
+
+    <!-- Main tabbed zone: Projects | Docs | Tools -->
+    <g transform="translate(0, 48)">
+      <rect x="0" y="0" width="404" height="218" rx="8" fill="#171B20" fill-opacity="0.94" stroke="#000000" stroke-opacity="0.55" stroke-width="1"/>
+      <rect x="1" y="1" width="402" height="216" rx="7" fill="#4F46E5" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
+      <line x1="12" y1="1" x2="392" y2="1" stroke="url(#zoneTopSpec)" stroke-width="1"/>
+
+      <!-- Header -->
+      <path d="M 8 0 L 396 0 A 8 8 0 0 1 404 8 L 404 36 L 0 36 L 0 8 A 8 8 0 0 1 8 0 Z" fill="#14171B" fill-opacity="0.96"/>
+      <line x1="0" y1="36" x2="404" y2="36" stroke="#252D36" stroke-width="1"/>
+      <!-- Folder icon in header -->
+      <path d="M 14 13 L 20 13 L 22 15.5 L 28 15.5 A 1.5 1.5 0 0 1 29.5 17 L 29.5 23.5 A 1.5 1.5 0 0 1 28 25 L 14 25 A 1.5 1.5 0 0 1 12.5 23.5 L 12.5 14.5 A 1.5 1.5 0 0 1 14 13 Z" fill="none" stroke="#818CF8" stroke-width="1.3"/>
+      <!-- Tabs -->
+      <text x="38" y="22.5" fill="#F8FAFC" font-family="'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif" font-size="12.5" font-weight="600">Projects</text>
+      <rect x="38" y="34" width="48" height="2" rx="1" fill="#818CF8"/>
+      <text x="102" y="22.5" fill="#94A3B8" font-family="'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif" font-size="12.5" font-weight="500">Docs</text>
+      <text x="150" y="22.5" fill="#94A3B8" font-family="'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif" font-size="12.5" font-weight="500">Tools</text>
+      <!-- Lock glyph (locked position) -->
+      <rect x="376" y="15" width="11" height="9" rx="2" fill="none" stroke="#94A3B8" stroke-width="1.3"/>
+      <path d="M 378.5 15 L 378.5 12.5 A 3 3 0 0 1 384.5 12.5 L 384.5 15" fill="none" stroke="#94A3B8" stroke-width="1.3"/>
+
+      <!-- 3x2 typed vector icon grid -->
+      <!-- Row 1, Col 1: Selected Enclave folder -->
+      <g transform="translate(22, 52)">
+        <rect x="0" y="0" width="108" height="70" rx="6" fill="#6366F1" fill-opacity="0.18" stroke="#818CF8" stroke-opacity="0.65" stroke-width="1"/>
+        <path d="M 38 14 L 49 14 L 53 19 L 70 19 A 3 3 0 0 1 73 22 L 73 41 A 3 3 0 0 1 70 44 L 38 44 A 3 3 0 0 1 35 41 L 35 17 A 3 3 0 0 1 38 14 Z" fill="#4F46E5" fill-opacity="0.45" stroke="#818CF8" stroke-width="1.4"/>
+        <rect x="44" y="26" width="12" height="8" rx="1.5" fill="#C7D2FE"/>
+        <text x="54" y="60" text-anchor="middle" fill="#F8FAFC" font-family="'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="500">Enclave</text>
+      </g>
+      <!-- Row 1, Col 2: PDF -->
+      <g transform="translate(148, 52)">
+        <path d="M 41 13 L 60 13 L 69 22 L 69 44 A 3 3 0 0 1 66 47 L 41 47 A 3 3 0 0 1 38 44 L 38 16 A 3 3 0 0 1 41 13 Z" fill="#2A1D21" stroke="#F87171" stroke-opacity="0.7" stroke-width="1.2"/>
+        <path d="M 60 13 L 60 22 L 69 22" fill="none" stroke="#F87171" stroke-opacity="0.7" stroke-width="1.2"/>
+        <text x="53.5" y="36" text-anchor="middle" fill="#FCA5A5" font-family="'Cascadia Mono', ui-monospace, monospace" font-size="8.5" font-weight="700">PDF</text>
+        <text x="54" y="60" text-anchor="middle" fill="#CBD5E1" font-family="'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif" font-size="11">Brief.pdf</text>
+      </g>
+      <!-- Row 1, Col 3: Code -->
+      <g transform="translate(274, 52)">
+        <rect x="36" y="14" width="36" height="32" rx="4" fill="#13262A" stroke="#2DD4BF" stroke-opacity="0.65" stroke-width="1.2"/>
+        <path d="M 49 24 L 43 30 L 49 36 M 59 24 L 65 30 L 59 36" fill="none" stroke="#2DD4BF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="54" y="60" text-anchor="middle" fill="#CBD5E1" font-family="'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif" font-size="11">App.xaml</text>
+      </g>
+
+      <!-- Row 2, Col 1: Archive -->
+      <g transform="translate(22, 134)">
+        <rect x="37" y="14" width="34" height="32" rx="4" fill="#2A2416" stroke="#FBBF24" stroke-opacity="0.65" stroke-width="1.2"/>
+        <rect x="51" y="14" width="6" height="19" fill="#FBBF24" fill-opacity="0.35"/>
+        <rect x="50" y="30" width="8" height="6" rx="1" fill="#FDE047"/>
+        <text x="54" y="60" text-anchor="middle" fill="#CBD5E1" font-family="'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif" font-size="11">Assets.zip</text>
+      </g>
+      <!-- Row 2, Col 2: Sector shortcut -->
+      <g transform="translate(148, 134)">
+        <rect x="37" y="14" width="34" height="32" rx="6" fill="#0F2626" stroke="#14B8A6" stroke-opacity="0.65" stroke-width="1.2"/>
+        <rect x="43" y="20" width="10" height="20" rx="1.5" fill="#0F766E"/>
+        <rect x="55" y="20" width="10" height="9" rx="1.5" fill="#14B8A6"/>
+        <rect x="55" y="31" width="10" height="9" rx="1.5" fill="#14B8A6" fill-opacity="0.6"/>
+        <text x="54" y="60" text-anchor="middle" fill="#CBD5E1" font-family="'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif" font-size="11">Sector</text>
+      </g>
+      <!-- Row 2, Col 3: Image -->
+      <g transform="translate(274, 134)">
+        <rect x="36" y="14" width="36" height="32" rx="4" fill="#23192E" stroke="#C084FC" stroke-opacity="0.65" stroke-width="1.2"/>
+        <circle cx="46" cy="23" r="3" fill="#C084FC"/>
+        <path d="M 38 42 L 47 31 L 54 38 L 60 32 L 70 42 Z" fill="#C084FC" fill-opacity="0.5"/>
+        <text x="54" y="60" text-anchor="middle" fill="#CBD5E1" font-family="'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif" font-size="11">Mockup.png</text>
+      </g>
+    </g>
+
+    <!-- Rolled-up zone: Unsorted · 3 -->
+    <g transform="translate(0, 278)">
+      <rect x="0" y="0" width="404" height="36" rx="8" fill="#171B20" fill-opacity="0.96" stroke="#252D36" stroke-width="1"/>
+      <rect x="0" y="7" width="3" height="22" rx="1.5" fill="#FDE047"/>
+      <text x="16" y="22.5" fill="#F8FAFC" font-family="'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif" font-size="12.5" font-weight="600">Unsorted</text>
+      <rect x="82" y="9.5" width="24" height="17" rx="8.5" fill="#3B3116" stroke="#FDE047" stroke-opacity="0.55" stroke-width="1"/>
+      <text x="94" y="22" text-anchor="middle" fill="#FDE047" font-family="'Cascadia Mono', 'IBM Plex Mono', ui-monospace, monospace" font-size="10.5" font-weight="700">3</text>
+      <path d="M 378 15 L 384 21 L 390 15" fill="none" stroke="#94A3B8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Bottom row: Private zone + Smart zone -->
+    <g transform="translate(0, 326)">
+      <!-- Private / discreet zone (eye-off, dashed border) -->
+      <rect x="0" y="0" width="206" height="58" rx="8" fill="#171B20" fill-opacity="0.92" stroke="#64748B" stroke-dasharray="4 3" stroke-width="1"/>
+      <path d="M 15 24 Q 21 17 27 24 Q 21 31 15 24 Z" fill="none" stroke="#CBD5E1" stroke-width="1.3"/>
+      <line x1="14" y1="30" x2="28" y2="18" stroke="#CBD5E1" stroke-width="1.3" stroke-linecap="round"/>
+      <text x="36" y="26" fill="#F8FAFC" font-family="'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif" font-size="12.5" font-weight="600">Private</text>
+      <text x="15" y="44" fill="#94A3B8" font-family="'Cascadia Mono', ui-monospace, monospace" font-size="9.5">Off capture</text>
+      <rect x="138" y="16" width="24" height="26" rx="4" fill="#1E242B" stroke="#303A46" stroke-width="1"/>
+      <rect x="143" y="22" width="14" height="3" rx="1.5" fill="#475569"/>
+      <rect x="143" y="29" width="10" height="3" rx="1.5" fill="#334155"/>
+      <rect x="168" y="16" width="24" height="26" rx="4" fill="#1E242B" stroke="#303A46" stroke-width="1"/>
+      <rect x="173" y="22" width="14" height="3" rx="1.5" fill="#475569"/>
+      <rect x="173" y="29" width="8" height="3" rx="1.5" fill="#334155"/>
+
+      <!-- Smart zone -->
+      <rect x="218" y="0" width="186" height="58" rx="8" fill="#171B20" fill-opacity="0.92" stroke="#252D36" stroke-width="1"/>
+      <rect x="219" y="1" width="184" height="56" rx="7" fill="none" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1"/>
+      <circle cx="238" cy="24" r="5" fill="none" stroke="#818CF8" stroke-width="1.4"/>
+      <line x1="241.5" y1="27.5" x2="245" y2="31" stroke="#818CF8" stroke-width="1.4" stroke-linecap="round"/>
+      <text x="254" y="26" fill="#F8FAFC" font-family="'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif" font-size="12.5" font-weight="600">Recent</text>
+      <text x="234" y="44" fill="#A5B4FC" font-family="'Cascadia Mono', ui-monospace, monospace" font-size="10">7 days</text>
+      <text x="388" y="44" text-anchor="end" fill="#94A3B8" font-family="'Cascadia Mono', ui-monospace, monospace" font-size="10">12 items</text>
+    </g>
+  </g>
+
+  <!-- E-Enclave 3-piece mark with subtle aura -->
+  <g transform="translate(84, 208) scale(3.25)">
+    <path d="M 18 6 L 51 6 A 5 5 0 0 1 56 11 L 56 19 A 3 3 0 0 1 53 22 L 49 22 A 3 3 0 0 1 46 19 A 2 2 0 0 0 44 17 L 21 17 A 2 2 0 0 0 19 19 L 19 45 A 2 2 0 0 0 21 47 L 44 47 A 2 2 0 0 0 46 45 A 3 3 0 0 1 49 42 L 53 42 A 3 3 0 0 1 56 45 L 56 53 A 5 5 0 0 1 51 58 L 18 58 A 10 10 0 0 1 8 48 L 8 16 A 10 10 0 0 1 18 6 Z" fill="url(#spFrame)"/>
+    <rect x="25" y="27" width="16" height="10" rx="3" fill="url(#spBar)"/>
+    <rect x="46" y="27" width="10" height="10" rx="3" fill="url(#spTile)"/>
+  </g>
+
+  <!-- Brand Typography -->
+  <text x="320" y="302" fill="#F8FAFC" font-family="'Space Grotesk', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif" font-size="110" font-weight="700" letter-spacing="-0.035em">Enclave</text>
+  <text x="324" y="360" fill="#CBD5E1" font-family="'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif" font-size="28" font-weight="500">Tidy your desktop</text>
+
+  <!-- Meta pill -->
+  <g transform="translate(324, 396)">
+    <rect x="0" y="0" width="414" height="44" rx="22" fill="#161B20" stroke="#252D36" stroke-width="1.5"/>
+    <circle cx="24" cy="22" r="5" fill="#818CF8"/>
+    <text x="40" y="28" fill="#E2E8F0" font-family="'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif" font-size="17" font-weight="500">Windows 11 · Local · No account, no tracking</text>
+  </g>
+</svg>

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Enclave app icon">
+  <defs>
+    <clipPath id="tileClip">
+      <rect x="12" y="12" width="232" height="232" rx="52"/>
+    </clipPath>
+    <linearGradient id="tileBg" x1="128" y1="12" x2="128" y2="244" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1B2030"/>
+      <stop offset="100%" stop-color="#0E1118"/>
+    </linearGradient>
+    <radialGradient id="tileGlow" cx="56%" cy="48%" r="54%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#4338CA" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0E1118" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tileBorder" x1="128" y1="12" x2="128" y2="244" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#818CF8" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.03"/>
+    </linearGradient>
+    <pattern id="microGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#F8FAFC" stroke-opacity="0.055" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="icoFrame" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="icoBar" x1="25" y1="27" x2="41" y2="37" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#A5B4FC"/>
+    </linearGradient>
+    <linearGradient id="icoTile" x1="46" y1="27" x2="56" y2="37" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C7D2FE"/>
+      <stop offset="100%" stop-color="#EEF2FF"/>
+    </linearGradient>
+    <filter id="markShadow" x="-18%" y="-18%" width="136%" height="146%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.4" flood-color="#000000" flood-opacity="0.48"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle base -->
+  <rect x="12" y="12" width="232" height="232" rx="52" fill="url(#tileBg)"/>
+
+  <!-- Clipped ambient glow & subtle engineering grid -->
+  <g clip-path="url(#tileClip)">
+    <rect x="12" y="12" width="232" height="232" fill="url(#microGrid)"/>
+    <rect x="12" y="12" width="232" height="232" fill="url(#tileGlow)"/>
+    <!-- Subtle top sheen line -->
+    <ellipse cx="128" cy="14" rx="96" ry="18" fill="#FFFFFF" fill-opacity="0.06"/>
+  </g>
+
+  <!-- Specular inner rim -->
+  <rect x="13" y="13" width="230" height="230" rx="51" fill="none" stroke="url(#tileBorder)" stroke-width="2"/>
+
+  <!-- E-Enclave mark centered -->
+  <g transform="translate(44, 44) scale(2.625)" filter="url(#markShadow)">
+    <path d="M 18 6 L 51 6 A 5 5 0 0 1 56 11 L 56 19 A 3 3 0 0 1 53 22 L 49 22 A 3 3 0 0 1 46 19 A 2 2 0 0 0 44 17 L 21 17 A 2 2 0 0 0 19 19 L 19 45 A 2 2 0 0 0 21 47 L 44 47 A 2 2 0 0 0 46 45 A 3 3 0 0 1 49 42 L 53 42 A 3 3 0 0 1 56 45 L 56 53 A 5 5 0 0 1 51 58 L 18 58 A 10 10 0 0 1 8 48 L 8 16 A 10 10 0 0 1 18 6 Z" fill="url(#icoFrame)"/>
+    <path d="M 18 6.5 L 51 6.5 A 4.5 4.5 0 0 1 55.5 11" fill="none" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="1" stroke-linecap="round"/>
+    <rect x="25" y="27" width="16" height="10" rx="3" fill="url(#icoBar)"/>
+    <rect x="46" y="27" width="10" height="10" rx="3" fill="url(#icoTile)"/>
+    <rect x="46.5" y="27.5" width="9" height="9" rx="2.5" fill="none" stroke="#E0E7FF" stroke-opacity="0.7" stroke-width="0.8"/>
+  </g>
+</svg>

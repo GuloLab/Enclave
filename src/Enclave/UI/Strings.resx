@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Programs" xml:space="preserve"><value>Programmes</value></data>
+  <data name="Documents" xml:space="preserve"><value>Documents</value></data>
+  <data name="Media" xml:space="preserve"><value>Images et médias</value></data>
+  <data name="Folders" xml:space="preserve"><value>Dossiers</value></data>
+  <data name="Inbox" xml:space="preserve"><value>À trier</value></data>
+  <data name="NewZone" xml:space="preserve"><value>Nouvelle zone</value></data>
+  <data name="Restored" xml:space="preserve"><value>La configuration était illisible. La sauvegarde du {0:d MMMM} à {0:HH:mm} a été restaurée.</value></data>
+  <data name="AllBroken" xml:space="preserve"><value>La configuration et toutes ses sauvegardes sont illisibles.
+
+Rien n'a été effacé. Enclave ne démarre pas pour ne rien écraser. Dossier : {0}</value></data>
+  <data name="SaveFailed" xml:space="preserve"><value>Enregistrement impossible : {0}</value></data>
+  <data name="DoMove" xml:space="preserve"><value>Déplacer « {0} »</value></data>
+  <data name="DoSize" xml:space="preserve"><value>Redimensionner « {0} »</value></data>
+  <data name="DoRoll" xml:space="preserve"><value>Enrouler « {0} »</value></data>
+  <data name="DoUnroll" xml:space="preserve"><value>Dérouler « {0} »</value></data>
+  <data name="DoLock" xml:space="preserve"><value>Verrouiller « {0} »</value></data>
+  <data name="DoUnlock" xml:space="preserve"><value>Déverrouiller « {0} »</value></data>
+  <data name="DoRenameZone" xml:space="preserve"><value>Renommer la zone « {0} »</value></data>
+  <data name="DoDeleteZone" xml:space="preserve"><value>Supprimer la zone « {0} »</value></data>
+  <data name="DoCreate" xml:space="preserve"><value>Créer une zone</value></data>
+  <data name="DoAssign" xml:space="preserve"><value>Ranger dans « {0} »</value></data>
+  <data name="DoFirst" xml:space="preserve"><value>Premier rangement</value></data>
+  <data name="DoRestore" xml:space="preserve"><value>Restaurer « {0} »</value></data>
+  <data name="DoRename" xml:space="preserve"><value>Renommer « {0} »</value></data>
+  <data name="DoMoveFiles" xml:space="preserve"><value>Déplacer vers « {0} »</value></data>
+  <data name="DoCopyFiles" xml:space="preserve"><value>Copier vers « {0} »</value></data>
+  <data name="DoRecycle" xml:space="preserve"><value>Mettre à la Corbeille</value></data>
+  <data name="FileFailed" xml:space="preserve"><value>Opération impossible : {0}</value></data>
+  <data name="UndoPartial" xml:space="preserve"><value>« {0} » n'a pas pu être entièrement annulé.</value></data>
+  <data name="MenuHide" xml:space="preserve"><value>Masquer les zones</value></data>
+  <data name="MenuShow" xml:space="preserve"><value>Afficher les zones</value></data>
+  <data name="MenuNew" xml:space="preserve"><value>Créer une zone</value></data>
+  <data name="MenuUndo" xml:space="preserve"><value>Annuler : {0}</value></data>
+  <data name="MenuUndoNone" xml:space="preserve"><value>Rien à annuler</value></data>
+  <data name="MenuSnapshot" xml:space="preserve"><value>Enregistrer la disposition</value></data>
+  <data name="MenuSettings" xml:space="preserve"><value>Réglages…</value></data>
+  <data name="MenuQuit" xml:space="preserve"><value>Quitter Enclave</value></data>
+  <data name="ZoneRename" xml:space="preserve"><value>Renommer la zone</value></data>
+  <data name="ZoneRoll" xml:space="preserve"><value>Enrouler</value></data>
+  <data name="ZoneUnroll" xml:space="preserve"><value>Dérouler</value></data>
+  <data name="ZoneLock" xml:space="preserve"><value>Verrouiller la position</value></data>
+  <data name="ZoneUnlock" xml:space="preserve"><value>Déverrouiller la position</value></data>
+  <data name="ZoneDelete" xml:space="preserve"><value>Supprimer la zone</value></data>
+  <data name="ZonePaste" xml:space="preserve"><value>Coller ici</value></data>
+  <data name="ZoneDeleteHint" xml:space="preserve"><value>Les fichiers restent sur le bureau et passent dans « À trier ».</value></data>
+  <data name="CreateHere" xml:space="preserve"><value>Créer une zone ici</value></data>
+  <data name="Locked" xml:space="preserve"><value>Position verrouillée</value></data>
+  <data name="Empty" xml:space="preserve"><value>Glissez des fichiers ici</value></data>
+  <data name="InboxEmpty" xml:space="preserve"><value>Tout est rangé</value></data>
+  <data name="SnapshotSaved" xml:space="preserve"><value>Disposition enregistrée.</value></data>
+  <data name="SnapshotAuto" xml:space="preserve"><value>Avant : {0}</value></data>
+  <data name="SnapshotManual" xml:space="preserve"><value>Disposition du {0:d MMMM}</value></data>
+  <data name="FirstTitle" xml:space="preserve"><value>Ranger votre bureau</value></data>
+  <data name="FirstText" xml:space="preserve"><value>Enclave propose ces zones d'après le contenu de votre bureau. Aucun fichier n'est déplacé : seul l'affichage change.</value></data>
+  <data name="FirstAccept" xml:space="preserve"><value>Accepter</value></data>
+  <data name="FirstAdjust" xml:space="preserve"><value>Ajuster</value></data>
+  <data name="FirstNone" xml:space="preserve"><value>Garder mon bureau tel quel</value></data>
+  <data name="FirstAdjustHint" xml:space="preserve"><value>Décochez une zone pour laisser son contenu dans « À trier ». Cliquez sur un nom pour le changer.</value></data>
+  <data name="FirstCount" xml:space="preserve"><value>{0} éléments</value></data>
+  <data name="FirstCountOne" xml:space="preserve"><value>1 élément</value></data>
+  <data name="FirstNoneHint" xml:space="preserve"><value>Vous pourrez créer une zone plus tard en traçant un rectangle sur le bureau.</value></data>
+  <data name="SettingsTitle" xml:space="preserve"><value>Réglages d'Enclave</value></data>
+  <data name="PageOptions" xml:space="preserve"><value>Options</value></data>
+  <data name="PageHistory" xml:space="preserve"><value>Dispositions</value></data>
+  <data name="Appearance" xml:space="preserve"><value>Thème</value></data>
+  <data name="ThemeAuto" xml:space="preserve"><value>Comme Windows</value></data>
+  <data name="ThemeDark" xml:space="preserve"><value>Sombre</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>Clair</value></data>
+  <data name="Hover" xml:space="preserve"><value>Ouvrir une zone enroulée au survol</value></data>
+  <data name="HoverHint" xml:space="preserve"><value>Sinon, un clic sur son titre l'ouvre.</value></data>
+  <data name="SnapTitle" xml:space="preserve"><value>Aimanter les zones entre elles</value></data>
+  <data name="SnapHint" xml:space="preserve"><value>Maintenez Alt pendant un déplacement pour l'ignorer.</value></data>
+  <data name="AutoStart" xml:space="preserve"><value>Démarrer avec Windows</value></data>
+  <data name="AutoStartHint" xml:space="preserve"><value>Ajoute Enclave aux applications de démarrage de votre compte.</value></data>
+  <data name="HistoryText" xml:space="preserve"><value>Une disposition contient la place des zones et le rangement des éléments, jamais les fichiers eux-mêmes. Enclave en enregistre une avant chaque changement important. Un clic sur une vignette la montre en grand, un second la restaure.</value></data>
+  <data name="SnapshotName" xml:space="preserve"><value>Nom de la disposition</value></data>
+  <data name="Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Restore" xml:space="preserve"><value>Restaurer</value></data>
+  <data name="NoSnapshot" xml:space="preserve"><value>Aucune disposition enregistrée.</value></data>
+  <data name="SnapshotBad" xml:space="preserve"><value>Cette disposition est illisible.</value></data>
+  <data name="DoMerge" xml:space="preserve"><value>Réunir « {0} » et « {1} »</value></data>
+  <data name="DoSplit" xml:space="preserve"><value>Détacher « {0} »</value></data>
+  <data name="DoLook" xml:space="preserve"><value>Changer l'apparence de « {0} »</value></data>
+  <data name="DoRule" xml:space="preserve"><value>Modifier les règles</value></data>
+  <data name="DoQuery" xml:space="preserve"><value>Modifier la recherche de « {0} »</value></data>
+  <data name="DoFolder" xml:space="preserve"><value>Changer le dossier de « {0} »</value></data>
+  <data name="Archives" xml:space="preserve"><value>Archives</value></data>
+  <data name="AnyKind" xml:space="preserve"><value>Tous les types</value></data>
+  <data name="SmartTitle" xml:space="preserve"><value>Téléchargements récents</value></data>
+  <data name="SmartInfo" xml:space="preserve"><value>{0} jours · {1}</value></data>
+  <data name="SmartEmpty" xml:space="preserve"><value>Aucun fichier ne correspond</value></data>
+  <data name="FolderEmpty" xml:space="preserve"><value>Ce dossier est vide</value></data>
+  <data name="FolderMissing" xml:space="preserve"><value>Dossier introuvable ou injoignable. Enclave réessaie toutes les 10 secondes.</value></data>
+  <data name="Reading" xml:space="preserve"><value>Lecture…</value></data>
+  <data name="NoMatch" xml:space="preserve"><value>Aucun résultat</value></data>
+  <data name="More" xml:space="preserve"><value>et {0:N0} autres : tapez pour filtrer</value></data>
+  <data name="MoreOpen" xml:space="preserve"><value>et {0:N0} autres : ouvrir le dossier</value></data>
+  <data name="PickFolder" xml:space="preserve"><value>Choisir un dossier</value></data>
+  <data name="ShowInZone" xml:space="preserve"><value>Montrer dans une zone</value></data>
+  <data name="Back" xml:space="preserve"><value>Dossier parent</value></data>
+  <data name="FilterName" xml:space="preserve"><value>Filtrer cette zone</value></data>
+  <data name="KeyEscape" xml:space="preserve"><value>Échap</value></data>
+  <data name="KeySpace" xml:space="preserve"><value>Espace</value></data>
+  <data name="ByHand" xml:space="preserve"><value>Ordre libre</value></data>
+  <data name="ByName" xml:space="preserve"><value>Nom</value></data>
+  <data name="ByDate" xml:space="preserve"><value>Date de modification</value></data>
+  <data name="BySize" xml:space="preserve"><value>Taille</value></data>
+  <data name="MenuNewFolder" xml:space="preserve"><value>Créer une zone-dossier…</value></data>
+  <data name="MenuNewSmart" xml:space="preserve"><value>Créer une zone intelligente</value></data>
+  <data name="MenuView" xml:space="preserve"><value>Affichage</value></data>
+  <data name="MenuSort" xml:space="preserve"><value>Trier par</value></data>
+  <data name="MenuTint" xml:space="preserve"><value>Couleur</value></data>
+  <data name="MenuOpacity" xml:space="preserve"><value>Opacité</value></data>
+  <data name="MenuMerge" xml:space="preserve"><value>Réunir avec</value></data>
+  <data name="MenuSplit" xml:space="preserve"><value>Détacher l'onglet</value></data>
+  <data name="MenuExplore" xml:space="preserve"><value>Ouvrir dans l'Explorateur</value></data>
+  <data name="MenuFolder" xml:space="preserve"><value>Changer de dossier…</value></data>
+  <data name="MenuQuery" xml:space="preserve"><value>Modifier la recherche…</value></data>
+  <data name="MenuRule" xml:space="preserve"><value>Ajouter une règle…</value></data>
+  <data name="ViewIcons" xml:space="preserve"><value>Icônes</value></data>
+  <data name="ViewList" xml:space="preserve"><value>Liste</value></data>
+  <data name="ViewDetails" xml:space="preserve"><value>Détails</value></data>
+  <data name="TintNone" xml:space="preserve"><value>Aucune</value></data>
+  <data name="TintGraphite" xml:space="preserve"><value>Graphite</value></data>
+  <data name="TintIndigo" xml:space="preserve"><value>Indigo</value></data>
+  <data name="TintTeal" xml:space="preserve"><value>Sarcelle</value></data>
+  <data name="TintSlateBlue" xml:space="preserve"><value>Ardoise bleue</value></data>
+  <data name="TintEmerald" xml:space="preserve"><value>Émeraude</value></data>
+  <data name="TintAmber" xml:space="preserve"><value>Ambre</value></data>
+  <data name="TintPlum" xml:space="preserve"><value>Prune</value></data>
+  <data name="TintTerracotta" xml:space="preserve"><value>Terracotta</value></data>
+  <data name="TintIcons" xml:space="preserve"><value>Teinter aussi les icônes</value></data>
+  <data name="OpacityAuto" xml:space="preserve"><value>Celle du thème</value></data>
+  <data name="Percent" xml:space="preserve"><value>{0:0} %</value></data>
+  <data name="FeedDeleteHint" xml:space="preserve"><value>Seule la zone disparaît. Les fichiers ne sont pas touchés.</value></data>
+  <data name="PeekTitle" xml:space="preserve"><value>Rechercher dans toutes les zones</value></data>
+  <data name="PeekSetting" xml:space="preserve"><value>Raccourci pour appeler les zones</value></data>
+  <data name="PeekSettingHint" xml:space="preserve"><value>Amène les zones devant les applications, avec une recherche. Cliquez dans le champ puis tapez le raccourci ; Suppr le retire. Si le champ ne change pas, un autre logiciel utilise déjà ce raccourci.</value></data>
+  <data name="PeekRefused" xml:space="preserve"><value>Raccourci refusé. Il faut Ctrl, Alt ou Win avec une lettre, un chiffre ou une touche F. Ctrl+Alt équivaut à AltGr et Win+Espace change de clavier.</value></data>
+  <data name="PeekTaken" xml:space="preserve"><value>{0} est déjà utilisé par un autre logiciel. Choisissez un autre raccourci dans les réglages.</value></data>
+  <data name="PeekNone" xml:space="preserve"><value>Aucun</value></data>
+  <data name="PageRules" xml:space="preserve"><value>Règles</value></data>
+  <data name="RulesText" xml:space="preserve"><value>Une règle choisit la zone des éléments que vous n'avez pas rangés vous-même. La première qui correspond gagne, et ce que vous placez à la main y reste toujours. Rien ne change avant « Appliquer », et aucun fichier n'est déplacé.</value></data>
+  <data name="RuleAdd" xml:space="preserve"><value>Ajouter une règle</value></data>
+  <data name="NoRule" xml:space="preserve"><value>Aucune règle. Les nouveaux éléments du bureau arrivent dans « À trier ».</value></data>
+  <data name="NoRuleZone" xml:space="preserve"><value>Créez d'abord une zone, en traçant un rectangle sur le bureau.</value></data>
+  <data name="RuleInto" xml:space="preserve"><value>{0}. Ranger dans</value></data>
+  <data name="RuleZone" xml:space="preserve"><value>Zone</value></data>
+  <data name="RuleDelete" xml:space="preserve"><value>Supprimer la règle</value></data>
+  <data name="RuleUp" xml:space="preserve"><value>Monter la règle</value></data>
+  <data name="RuleDown" xml:space="preserve"><value>Descendre la règle</value></data>
+  <data name="RuleEmpty" xml:space="preserve"><value>Remplissez au moins un critère pour activer cette règle.</value></data>
+  <data name="RuleReach" xml:space="preserve"><value>Éléments du bureau concernés : {0}.</value></data>
+  <data name="RuleReachKept" xml:space="preserve"><value>Éléments du bureau concernés : {0}, dont {1} déjà rangés ailleurs à la main.</value></data>
+  <data name="RuleAlso" xml:space="preserve"><value>Les ranger aussi</value></data>
+  <data name="IfKind" xml:space="preserve"><value>Type</value></data>
+  <data name="IfExtensions" xml:space="preserve"><value>Extensions</value></data>
+  <data name="IfExtensionsHint" xml:space="preserve"><value>Par exemple : pdf, docx</value></data>
+  <data name="IfName" xml:space="preserve"><value>Le nom contient</value></data>
+  <data name="IfNameHint" xml:space="preserve"><value>Par exemple : facture, devis. La virgule veut dire « ou ».</value></data>
+  <data name="IfDate" xml:space="preserve"><value>Modifié</value></data>
+  <data name="IfSize" xml:space="preserve"><value>Taille</value></data>
+  <data name="IfTarget" xml:space="preserve"><value>Le raccourci mène à</value></data>
+  <data name="IfTargetHint" xml:space="preserve"><value>Par exemple : steam, D:\Jeux</value></data>
+  <data name="AnyDate" xml:space="preserve"><value>Peu importe</value></data>
+  <data name="SinceDay" xml:space="preserve"><value>Depuis moins de 24 heures</value></data>
+  <data name="Since" xml:space="preserve"><value>Depuis moins de {0} jours</value></data>
+  <data name="Before" xml:space="preserve"><value>Pas depuis {0} jours</value></data>
+  <data name="AnySize" xml:space="preserve"><value>Peu importe</value></data>
+  <data name="Under" xml:space="preserve"><value>Moins de {0} Mo</value></data>
+  <data name="Over" xml:space="preserve"><value>Plus de {0} Mo</value></data>
+  <data name="QueryTitle" xml:space="preserve"><value>Recherche de « {0} »</value></data>
+  <data name="QueryDeep" xml:space="preserve"><value>Chercher aussi dans les sous-dossiers</value></data>
+  <data name="QueryHint" xml:space="preserve"><value>Le résultat se met à jour tout seul. Les fichiers restent à leur place.</value></data>
+  <data name="Choose" xml:space="preserve"><value>Choisir…</value></data>
+  <data name="ActHide" xml:space="preserve"><value>La cacher</value></data>
+  <data name="ActNone" xml:space="preserve"><value>Ne rien changer</value></data>
+  <data name="ActRoll" xml:space="preserve"><value>L'enrouler</value></data>
+  <data name="ActShow" xml:space="preserve"><value>Visible seulement là</value></data>
+  <data name="PageClean" xml:space="preserve"><value>Ménage</value></data>
+  <data name="CleanText" xml:space="preserve"><value>Ce qui encombre peut-être le bureau. Rien n'est coché d'avance, et ce que vous retirez va dans la Corbeille : Ctrl+Z le remet.</value></data>
+  <data name="CleanScan" xml:space="preserve"><value>Recherche en cours…</value></data>
+  <data name="CleanNone" xml:space="preserve"><value>Rien à signaler : aucun raccourci cassé, aucun doublon, aucun fichier oublié.</value></data>
+  <data name="CleanAll" xml:space="preserve"><value>Tout cocher ou décocher</value></data>
+  <data name="CleanGo" xml:space="preserve"><value>Mettre à la Corbeille ({0})</value></data>
+  <data name="CleanBroken" xml:space="preserve"><value>Raccourcis cassés</value></data>
+  <data name="CleanBrokenHint" xml:space="preserve"><value>Le disque répond, mais la cible n'y est plus.</value></data>
+  <data name="CleanBrokenLine" xml:space="preserve"><value>Cible introuvable : {0}</value></data>
+  <data name="CleanLost" xml:space="preserve"><value>Raccourcis injoignables</value></data>
+  <data name="CleanLostHint" xml:space="preserve"><value>Le serveur ou le disque ne répond pas. La cible existe peut-être encore : reconnectez-le avant de décider.</value></data>
+  <data name="CleanLostLine" xml:space="preserve"><value>Injoignable pour l'instant : {0}</value></data>
+  <data name="CleanTwin" xml:space="preserve"><value>Doublons</value></data>
+  <data name="CleanTwinHint" xml:space="preserve"><value>Contenu identique, vérifié octet par octet. Le fichier au nom le plus court n'est pas dans la liste.</value></data>
+  <data name="CleanTwinLine" xml:space="preserve"><value>Identique à « {0} »</value></data>
+  <data name="CleanOld" xml:space="preserve"><value>Oubliés depuis {0} jours</value></data>
+  <data name="CleanOldHint" xml:space="preserve"><value>Ni modifiés ni arrivés sur le bureau depuis {0} jours. Enclave ne sait pas si vous les avez seulement ouverts.</value></data>
+  <data name="CleanOldLine" xml:space="preserve"><value>Modifié le {0:d MMMM yyyy}</value></data>
+  <data name="PageContexts" xml:space="preserve"><value>Contextes</value></data>
+  <data name="ContextsText" xml:space="preserve"><value>Pendant que vous utilisez une application, un bureau virtuel ou certains écrans, des zones se montrent, se cachent ou s'enroulent. Aucune ne change de place, et tout revient à la fin.</value></data>
+  <data name="CtxAdd" xml:space="preserve"><value>Ajouter un contexte</value></data>
+  <data name="CtxNew" xml:space="preserve"><value>Contexte {0}</value></data>
+  <data name="CtxTitle" xml:space="preserve"><value>Nom du contexte</value></data>
+  <data name="CtxOn" xml:space="preserve"><value>Actif</value></data>
+  <data name="CtxDelete" xml:space="preserve"><value>Supprimer le contexte</value></data>
+  <data name="CtxWhen" xml:space="preserve"><value>Quand tout ceci est vrai :</value></data>
+  <data name="CtxApp" xml:space="preserve"><value>Application utilisée</value></data>
+  <data name="CtxAppHint" xml:space="preserve"><value>Par exemple : code, devenv. La virgule veut dire « ou ».</value></data>
+  <data name="CtxOpen" xml:space="preserve"><value>Applications ouvertes</value></data>
+  <data name="CtxPick" xml:space="preserve"><value>Choisir…</value></data>
+  <data name="CtxDesktop" xml:space="preserve"><value>Bureau virtuel</value></data>
+  <data name="CtxDesk" xml:space="preserve"><value>Bureau {0}</value></data>
+  <data name="CtxDeskGone" xml:space="preserve"><value>Bureau supprimé</value></data>
+  <data name="CtxScreen" xml:space="preserve"><value>Écrans</value></data>
+  <data name="CtxOneScreen" xml:space="preserve"><value>Un seul écran</value></data>
+  <data name="CtxManyScreens" xml:space="preserve"><value>Plusieurs écrans</value></data>
+  <data name="CtxThisScreen" xml:space="preserve"><value>Écran {0} branché</value></data>
+  <data name="CtxThen" xml:space="preserve"><value>Alors :</value></data>
+  <data name="CtxNow" xml:space="preserve"><value>En ce moment : {0}. Écrans branchés : {1}.</value></data>
+  <data name="CtxNoApp" xml:space="preserve"><value>aucune application utilisée</value></data>
+  <data name="CtxEmpty" xml:space="preserve"><value>Choisissez au moins une condition.</value></data>
+  <data name="CtxOff" xml:space="preserve"><value>Cochez « Actif » pour l'utiliser.</value></data>
+  <data name="CtxActive" xml:space="preserve"><value>En cours.</value></data>
+  <data name="CtxIdle" xml:space="preserve"><value>En attente.</value></data>
+  <data name="DoContext" xml:space="preserve"><value>Modifier les contextes</value></data>
+  <data name="NoContext" xml:space="preserve"><value>Aucun contexte. Les zones restent toujours les mêmes.</value></data>
+  <data name="DoPrivate" xml:space="preserve"><value>Changer la discrétion de « {0} »</value></data>
+  <data name="ZonePrivate" xml:space="preserve"><value>Cacher des captures d'écran</value></data>
+  <data name="PrivateHint" xml:space="preserve"><value>Masquée des captures et partages d'écran. Ce n'est pas un chiffrement : les fichiers restent lisibles par tous les programmes.</value></data>
+  <data name="PrivateFailed" xml:space="preserve"><value>Windows refuse de masquer cette zone : elle apparaît dans les captures et les partages d'écran.</value></data>
+  <data name="RuleApply" xml:space="preserve"><value>Appliquer</value></data>
+  <data name="RuleDrop" xml:space="preserve"><value>Abandonner</value></data>
+  <data name="Effect" xml:space="preserve"><value>Pas encore appliquée. {0} éléments vont changer de zone :</value></data>
+  <data name="EffectOne" xml:space="preserve"><value>Pas encore appliquée. 1 élément va changer de zone :</value></data>
+  <data name="EffectNone" xml:space="preserve"><value>Pas encore appliquée. Aucun élément ne change de zone pour l'instant.</value></data>
+  <data name="EffectLine" xml:space="preserve"><value>{0} : de « {1} » vers « {2} »</value></data>
+  <data name="EffectMore" xml:space="preserve"><value>et {0} autres</value></data>
+  <data name="LearnText" xml:space="preserve"><value>Vous avez rangé plusieurs fichiers {0} dans « {1} ». En faire une règle ?</value></data>
+  <data name="LearnEffect" xml:space="preserve"><value>Autres éléments du bureau concernés : {0}.</value></data>
+  <data name="LearnLater" xml:space="preserve"><value>Elle ne changerait rien maintenant, seulement pour les prochains fichiers.</value></data>
+  <data name="LearnYes" xml:space="preserve"><value>Créer la règle</value></data>
+  <data name="LearnNo" xml:space="preserve"><value>Non merci</value></data>
+  <data name="SnapshotBackup" xml:space="preserve"><value>Enregistrement automatique</value></data>
+  <data name="PastCount" xml:space="preserve"><value>Zones : {0}. Éléments rangés à la main : {1}.</value></data>
+  <data name="PastBack" xml:space="preserve"><value>Reviendrait : {0}.</value></data>
+  <data name="PastGone" xml:space="preserve"><value>Disparaîtrait : {0}.</value></data>
+  <data name="PastMoved" xml:space="preserve"><value>Zones qui changeraient de place ou de taille : {0}.</value></data>
+  <data name="PastSame" xml:space="preserve"><value>Les zones sont les mêmes, à la même place.</value></data>
+  <data name="PreviewName" xml:space="preserve"><value>Aperçu de la disposition</value></data>
+  <data name="Why" xml:space="preserve"><value>Pourquoi est-ce ici ?</value></data>
+  <data name="WhyHand" xml:space="preserve"><value>Placé à la main le {0:d MMMM yyyy}.</value></data>
+  <data name="WhyFirst" xml:space="preserve"><value>Placé à la main ou au premier rangement, à une date qu'Enclave n'a pas notée.</value></data>
+  <data name="WhyRule" xml:space="preserve"><value>Règle {0}, vers « {1} » : {2}.</value></data>
+  <data name="WhyNowhere" xml:space="preserve"><value>Aucune règle ne le vise et vous ne l'avez pas encore rangé.</value></data>
+  <data name="WhyFolder" xml:space="preserve"><value>Cette zone montre tout le contenu du dossier {0}.</value></data>
+  <data name="WhyQuery" xml:space="preserve"><value>Cette zone montre les fichiers de {1} qui répondent à la recherche : {0}.</value></data>
+  <data name="WhySee" xml:space="preserve"><value>Voir la règle</value></data>
+  <data name="SayAll" xml:space="preserve"><value>tous les fichiers</value></data>
+  <data name="SayKind" xml:space="preserve"><value>type {0}</value></data>
+  <data name="SayExtension" xml:space="preserve"><value>extension {0}</value></data>
+  <data name="SayName" xml:space="preserve"><value>nom contenant {0}</value></data>
+  <data name="SaySince" xml:space="preserve"><value>modifié depuis moins de {0} jours</value></data>
+  <data name="SayBefore" xml:space="preserve"><value>pas modifié depuis {0} jours</value></data>
+  <data name="SayOver" xml:space="preserve"><value>plus de {0} Mo</value></data>
+  <data name="SayUnder" xml:space="preserve"><value>moins de {0} Mo</value></data>
+  <data name="SayTarget" xml:space="preserve"><value>raccourci vers {0}</value></data>
+</root>

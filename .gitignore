@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+*.user
+
+# Sauvegarde du bureau réel (liste des raccourcis personnels)
+spike/backup/
