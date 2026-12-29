@@ -48,7 +48,7 @@ sealed class Feed(string source, Reader reader) : IDisposable
 sealed class Session : IDisposable
 {
     public const string KeysFormat = "Enclave.Keys", Bin = "::{645FF040-5081-101B-9F08-00AA002F954E}";
-    readonly Store _store; readonly bool _realDesktop; readonly History _history = new(); readonly Reader _reader; readonly IconLoader _icons = new(); readonly MenuClient _menu = new();
+    readonly Store _store; readonly bool _realDesktop; readonly Task<History> _past; readonly Reader _reader; readonly IconLoader _icons = new(); readonly MenuClient _menu = new();
     readonly Dictionary<string, ItemVm> _items = new(StringComparer.OrdinalIgnoreCase); List<ZoneWindow> _windows = []; readonly Dictionary<Guid, Feed> _feeds = []; readonly Dictionary<Guid, string> _paths = []; Dictionary<Guid, List<ItemVm>> _content = []; readonly Hotkey _hotkey = new(); readonly FrontApp _front = new(); Situation _now = new("", default, []); SearchBar? _peek; DialogBar? _bar; IntPtr _plain; Backdrop? _veil; IntPtr _before; bool _peekSeen; readonly Anchor _anchor; readonly DesktopMouse _mouse = new(); readonly Draft _draft;
     readonly DispatcherTimer _save, _display, _dates; readonly Tray _tray; Dictionary<string, BitmapSource> _walls = []; List<Monitor> _monitors; Task _saving = Task.CompletedTask; bool _hidden, _undoing; FirstRun? _first; int _iconPx; SettingsWindow? _settings;
 
@@ -58,12 +58,14 @@ sealed class Session : IDisposable
     public bool Hidden => _hidden;
     /// <summary>Zone d'où part le glisser en cours.</summary>
     public Zone? Source { get; set; }
-    public string? NextUndo => _history.NextLabel;
+    /// <summary>Lu à côté pendant le démarrage, sans le retarder.</summary>
+    History History => _past.Result;
+    public string? NextUndo => History.NextLabel;
     string Marker => Path.Combine(_store.Dir, "icones-masquees");
 
     public Session(Store store, Task<(Config?, DateTime?)> load, string? desktopRoot)
     {
-        _store = store; _realDesktop = desktopRoot is null; var (config, restored) = load.GetAwaiter().GetResult(); Config = config ?? new(); Theme.Apply(Config.Settings.Theme);
+        _store = store; _past = Task.Run(() => new History(store.LoadHistory())); _realDesktop = desktopRoot is null; var (config, restored) = load.GetAwaiter().GetResult(); Config = config ?? new(); Theme.Apply(Config.Settings.Theme);
         _monitors = Screens.Read(); _iconPx = IconPx();
         _anchor = new(() => _windows.Select(w => w.Handle)); _tray = new(this); _draft = new(this);
         _save = new() { Interval = TimeSpan.FromSeconds(0.5) }; _save.Tick += (_, _) => SaveNow();
@@ -90,14 +92,14 @@ sealed class Session : IDisposable
         var before = Store.Write(Config);
         if (mass && Config.Zones.Count > 0) Try(() => _store.SaveSnapshot(Config, L.T("SnapshotAuto", label)));
         action(); if (files is null && Store.Write(Config) == before) return;
-        _history.Push(new(label, before, files?.Undo, files?.Done)); Changed();
+        History.Push(new(label, before, files?.Undo, files?.Done)); Changed();
     }
     void Changed() { _save.Stop(); _save.Start(); ShowNativeIfNeeded(); Render(); }
     void ShowNativeIfNeeded() { bool want = Config.Zones.Count == 0; if (want == File.Exists(Marker)) ShowNative(want); }
 
     public async void Undo()
     {
-        if (_undoing || _history.Pop() is not { } s) return;
+        if (_undoing || History.Pop() is not { } s) return;
         _undoing = true;
         try
         {
@@ -111,8 +113,9 @@ sealed class Session : IDisposable
 
     public void SaveNow()
     {
-        _save.Stop(); var copy = Store.Read(Store.Write(Config));
-        _saving = _saving.ContinueWith(_ => { try { _store.Save(copy); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _save.Dispatcher.BeginInvoke(() => _tray.Notify(L.T("SaveFailed", e.Message))); } }, TaskScheduler.Default);
+        _save.Stop(); var copy = Store.Read(Store.Write(Config)); var past = History.Kept();
+        void Keep(Action a) { try { a(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _save.Dispatcher.BeginInvoke(() => _tray.Notify(L.T("SaveFailed", e.Message))); } }
+        _saving = _saving.ContinueWith(_ => { Keep(() => _store.SaveHistory(past)); Keep(() => _store.Save(copy)); }, TaskScheduler.Default); // dans cet ordre : une coupure entre les deux laisse au pire une annulation sans effet
     }
     public void SettingsChanged() { SaveNow(); Theme.Apply(Config.Settings.Theme); Render(); }
     /// <returns>Faux si le raccourci est refusé ou déjà pris ; l'ancien reste alors en place.</returns>
@@ -354,7 +357,7 @@ sealed class Session : IDisposable
         foreach (var i in list) if (known.TryGetValue(i.Key, out var vm)) vm.Update(i); else known[i.Key] = new ItemVm(i, LoadIcon, far);
     }
     void LoadIcon(ItemVm vm) => _icons.Load(vm.Key, _iconPx, img => vm.Icon = img);
-    void ExternalRename(string old, string now) { if (Config.Rename(old, now)) { _save.Stop(); _save.Start(); } _history.Rename(old, now); }
+    void ExternalRename(string old, string now) { Config.Rename(old, now); History.Rename(old, now); _save.Stop(); _save.Start(); }
 
     /// <param name="from">Zone d'où vient la demande : une zone-dossier ouvre ses sous-dossiers sur place.</param>
     public void Open(IReadOnlyList<ItemVm> items, Zone? from = null)

@@ -79,6 +79,21 @@ static string Temp() { var d = Path.Combine(Path.GetTempPath(), "enclave-" + Gui
     Check("un renommage extérieur suit dans l'historique", Store.Read(r.Pop()!.Before).Zones[1].Items is ["C:\\b\\b.txt"]);
     var h = new History(); Check("rien à annuler", h.Pop() is null); for (int i = 0; i < 60; i++) h.Push(new($"{i}", "")); Check("dernière action d'abord", h.NextLabel == "59" && h.Pop()!.Label == "59" && h.NextLabel == "58"); int n = 0; while (h.Pop() != null) n++; Check("50 actions gardées", n == 49);
 }
+// Annulation après une fermeture.
+{
+    static string Of(params string[] items) => Store.Write(new Config { Zones = [new Zone { Id = Guid.Empty, Title = "À trier", IsInbox = true }, new Zone { Id = new(1, 0, 0, new byte[8]), Title = "Été", Items = [.. items] }] });
+    var dir = Temp(); var file = Path.Combine(dir, "annulations.br"); var s = new Store(dir); Check("pas d'historique au premier lancement", s.LoadHistory() is []); s.SaveHistory([]); Check("rien à garder, rien d'écrit", !File.Exists(file)); s.Save(Store.Read(Of()));
+    var h = new History(); h.Push(new("ancienne", Of("a"))); h.Push(new("fichiers", Of("b"), () => true)); h.Push(new("Déplacer « Été »", Of("c"))); h.Push(new("dernière", Of("d")));
+    Check("gardées : celles d'après la dernière opération de fichiers", h.Kept().Select(x => x.Label).SequenceEqual(["Déplacer « Été »", "dernière"]));
+    h.Rename("c", "c2"); h.Rename("c2", "c3"); s.SaveHistory(h.Kept()); var back = new History(new Store(dir).LoadHistory());
+    Check("relue à l'identique, renommages compris", back.Pop() is { Label: "dernière", UndoFiles: null } d && d.Before == Of("d") && back.Pop() is { Label: "Déplacer « Été »" } m && m.Before == Of("c3") && back.Pop() is null);
+    h.Pop(); h.Pop(); Check("opération de fichiers en tête : rien ne survit", h.Kept() is []); h.Pop(); Check("une fois annulée, les précédentes comptent de nouveau", h.Kept() is [{ Label: "ancienne" }]);
+    s.SaveHistory(Enumerable.Range(0, 50).Select(i => new Step($"{i}", Of($"{i}"))).ToArray()); Check("50 actions en moins de 10 Ko", new FileInfo(file).Length < 10_000); var full = new History(new Store(dir).LoadHistory()); full.Push(new("50", Of())); Check("50 au plus, relues comprises", full.Kept() is { Length: 50 } k && k[0].Label == "1" && k[^1].Label == "50");
+    var good = File.ReadAllBytes(file); byte[] Pack(string json) { using var o = new MemoryStream(); using (var z = new System.IO.Compression.BrotliStream(o, System.IO.Compression.CompressionLevel.Fastest, true)) z.Write(System.Text.Encoding.UTF8.GetBytes(json)); return o.ToArray(); }
+    foreach (var (what, data) in new[] { ("vide", (byte[])[]), ("tronqué", good[..(good.Length / 2)]), ("au hasard", [1, 2, 3, 250, 7]), ("null", Pack("null")), ("étape nulle", Pack("[null]")), ("étape incomplète", Pack("[[\"x\"]]")), ("disposition invalide", Pack("[[\"x\",\"{}{\"]]")), ("zones absentes", Pack("[[\"x\",\"{\\\"zones\\\":[null]}\"]]")) })
+    { File.WriteAllBytes(file, data); var t = new Store(dir); Check($"historique illisible ignoré : {what}", t.LoadHistory() is [] && t.Load() is ({ Zones.Count: 2 }, null)); t.SaveHistory([new("après", Of())]); Check($"puis remplacé : {what}", new Store(dir).LoadHistory() is [{ Label: "après" }]); }
+    File.Delete(Path.Combine(dir, "config.json")); Check("sans configuration, l'historique ne compte pas", new Store(dir).LoadHistory() is []); Directory.Delete(dir, true);
+}
 // Premier lancement.
 {
     var m = Mon("A", 0, 0, 1920, 1080, 1, true); var items = Enumerable.Range(0, 30).Select(i => It($"C:\\b\\{i}.lnk")).Concat([It("C:\\b\\d.pdf"), It("C:\\b\\Projets.v2", folder: true), It("::{645FF040}")]).ToList();

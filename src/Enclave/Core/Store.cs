@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 namespace Enclave.Core;
@@ -10,7 +11,7 @@ public sealed class Store(string dir)
 {
     const int Keep = 10;
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, Converters = { new JsonStringEnumConverter() } };
-    readonly string _file = Path.Combine(dir, "config.json"), _backups = Path.Combine(dir, "sauvegardes"), _snaps = Path.Combine(dir, "instantanes");
+    readonly string _file = Path.Combine(dir, "config.json"), _backups = Path.Combine(dir, "sauvegardes"), _snaps = Path.Combine(dir, "instantanes"), _past = Path.Combine(dir, "annulations.br"); Step[]? _written;
     public string Dir => dir;
 
     public static string Write(Config c) => JsonSerializer.Serialize(c, Json);
@@ -61,10 +62,31 @@ public sealed class Store(string dir)
     }
     string[] Backups() => Directory.Exists(_backups) ? Directory.GetFiles(_backups, "config-*.json").OrderDescending(StringComparer.Ordinal).ToArray() : [];
 
-    static void Atomic(string file, string text)
+    /// <summary>Garde les actions annulables. Leurs dispositions se ressemblent : compressées, 50 d'entre elles passent de 3 Mo à moins de 10 Ko.</summary>
+    public void SaveHistory(Step[] steps)
+    {
+        if (_written?.SequenceEqual(steps) ?? steps.Length == 0 && !File.Exists(_past)) return;
+        Directory.CreateDirectory(dir); using var m = new MemoryStream(); using (var z = new BrotliStream(m, CompressionLevel.Optimal, true)) JsonSerializer.Serialize(z, steps.Select(s => new[] { s.Label, s.Before }));
+        Atomic(_past, m.ToArray()); _written = steps;
+    }
+    /// <returns>Vide si le fichier manque ou n'est pas lisible : cela n'empêche jamais de démarrer.</returns>
+    public Step[] LoadHistory()
+    {
+        if (!File.Exists(_file) || !File.Exists(_past)) return [];
+        try
+        {
+            using var z = new BrotliStream(File.OpenRead(_past), CompressionMode.Decompress); var l = JsonSerializer.Deserialize<string[][]>(z) ?? [];
+            foreach (var s in l) if (s is not [{ }, { } before]) throw new JsonException("étape invalide"); else Read(before);
+            return _written = l.Select(s => new Step(s[0], s[1])).ToArray();
+        }
+        catch (Exception) { return []; } // quel que soit le défaut : la disposition, elle, est saine
+    }
+
+    static void Atomic(string file, string text) => Atomic(file, System.Text.Encoding.UTF8.GetBytes(text));
+    static void Atomic(string file, byte[] data)
     {
         var tmp = file + ".tmp";
-        using (var s = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None)) { s.Write(System.Text.Encoding.UTF8.GetBytes(text)); s.Flush(true); }
+        using (var s = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None)) { s.Write(data); s.Flush(true); }
         File.Move(tmp, file, true);
     }
 

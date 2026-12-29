@@ -1,5 +1,18 @@
 # Plan de développement
 
+## Phase 5 : une annulation qui survit à la fermeture (F21 du [PRD](PRD.md)), terminée
+
+| Étape | Contenu | Preuve | État |
+|---|---|---|---|
+| 1 | `Core` : historique enregistré à côté de `config.json`, relu au lancement, 50 actions au plus | Tests automatisés : aller-retour, huit sortes de fichiers illisibles, fichier renommé entre-temps | Fait |
+| 2 | Ctrl+Z et « Annuler : … » du menu après une relance | VM : `phase5`, après une fermeture normale et après un arrêt forcé | Fait |
+| 3 | Démarrage, mémoire et renommages en rafale avec un historique plein | VM : `phase5`, démarrages avec et sans historique comparés dans la même VM | Fait |
+
+### Choix de la phase 5
+- **Seulement les zones et leur disposition.** Une opération sur des fichiers (déplacer, renommer, Corbeille) ne s'annule plus après une fermeture : le disque a pu changer entre-temps.
+- **L'historique relu s'arrête à la dernière opération sur des fichiers.** Remonter plus loin rendrait une disposition qui cite d'anciens noms.
+- **Un historique illisible est ignoré**, sans bloquer le lancement ni toucher à la disposition.
+
 ## Phase 4 : ailleurs que sur le bureau (F19 et F20 du [PRD](PRD.md)), terminée
 
 | Étape | Contenu | Preuve | État |

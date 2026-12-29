@@ -104,9 +104,16 @@ Dossier `%LOCALAPPDATA%\Enclave` (ou `--config <dossier>`) :
 | `config.json` | Version, réglages, règles, contextes, zones et leurs éléments, dates de placement. Les champs des phases 2 à 4 sont facultatifs : un fichier de la phase 1 se lit sans conversion |
 | `sauvegardes\` | 10 dernières versions, une au plus toutes les 10 min, et une avant chaque migration |
 | `instantanes\` | Dispositions nommées par l'utilisateur ou prises avant une action de masse |
+| `annulations.br` | Jusqu'à 50 actions annulables par Ctrl+Z, compressées (Brotli) : 3 Mo de dispositions presque identiques tiennent en moins de 10 Ko |
 | `icones-masquees` | Présent tant qu'Enclave masque les icônes natives |
 
 Écriture dans un fichier temporaire, vidage sur disque, puis remplacement atomique. À la lecture, un fichier illisible est mis de côté et la dernière sauvegarde valide est restaurée, avec un message.
+
+### Annulation
+- **Une action, une disposition d'avant.** `Session.Modify` la garde dans `History` ; `Store` l'écrit juste avant la configuration. Une coupure entre les deux laisse au pire une annulation sans effet.
+- **Ce qui survit à une fermeture** : les actions faites depuis la dernière opération sur des fichiers (`History.Kept`). Renommer, déplacer ou jeter un fichier ne s'annule plus ensuite, car le disque a pu changer entre-temps.
+- **Fichiers renommés hors d'Enclave** : reportés dans tout l'historique en un seul passage par rafale. Un passage par fichier prenait 19 ms, donc figeait l'interface quand on en renommait beaucoup.
+- **Historique illisible** : ignoré sans message, puis réécrit à la première action. La disposition n'en dépend pas.
 
 ## Sûreté
 
