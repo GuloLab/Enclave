@@ -178,8 +178,18 @@ static string Temp() { var d = Path.Combine(Path.GetTempPath(), "enclave-" + Gui
     Check("un renommage suit dans tous les paniers", c.Rename(@"C:\A\1", @"C:\a\un") && p.Basket.Contains(@"C:\a\un") && q.Basket.SequenceEqual([@"C:\a\un"]) && !c.Rename(@"C:\rien", @"C:\x"));
     c = Store.Read(Store.Write(c)); (p, q) = (c.Zones[1], c.Zones[2]); Check("panier relu à l'identique", p.IsFeed && p.Basket!.Count == 4 && p.Basket[0] == @"D:\b\2");
     c.Release([@"C:\A\UN"], p); Check("retiré d'un seul panier", p.Basket.Count == 3 && q.Basket!.Count == 1); c.Release([@"C:\a\un"]); Check("un fichier parti quitte tous les paniers", q.Basket!.Count == 0);
+    p.Basket = [@"C:\a", @"C:\b", @"C:\c"]; inbox.Items.Add(@"C:\c"); Check("suivi dans les paniers seulement, sans doublon", c.Rename(@"C:\c", @"C:\A", true) && p.Basket.SequenceEqual([@"C:\b", @"C:\A"]) && c.Zones[0].Items.All(k => k != @"C:\A"));
+    p.Ids = new() { [@"C:\b"] = "00" }; Check("identifiants relus", Store.Read(Store.Write(c)).Zones[1].Ids![@"C:\b"] == "00");
     foreach (var bad in new[] { "{\"version\":1,\"zones\":[{\"title\":\"À trier\",\"isInbox\":true},{\"basket\":[null]}]}", "{\"version\":1,\"zones\":[{\"isInbox\":true,\"basket\":[]}]}" }) { bool no = false; try { Store.Read(bad); } catch (System.Text.Json.JsonException) { no = true; } Check($"refusé : {bad}", no); }
     Check("réglage absent d'une ancienne configuration : allumé", Store.Read("{\"version\":1,\"settings\":{\"snap\":false}}").Settings is { Dialogs: true, Snap: false });
+}
+// Identifiant de fichier : retrouvé après un renommage ou un déplacement, jamais après un effacement.
+{
+    var dir = Temp(); Directory.CreateDirectory(Path.Combine(dir, "sous")); string a = Path.Combine(dir, "a é.txt"), b = Path.Combine(dir, "b.txt"), d = Path.Combine(dir, "sous", "b.txt"); File.WriteAllText(a, "a"); var id = Enclave.Shell.FileId.Of(a);
+    string? Find(string? was = null) => Enclave.Shell.FileId.Find(id!, was ?? a); bool At(string? found, string path) => string.Equals(found, Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase);
+    Check("identifiant lu", id is { Length: 48 }); Check("retrouvé sur place", At(Find(), a)); File.Move(a, b); Check("retrouvé renommé", At(Find(), b)); File.WriteAllText(a, "autre"); Check("un autre fichier du même nom a un autre identifiant", Enclave.Shell.FileId.Of(a) != id);
+    File.Move(b, d); Check("retrouvé déplacé", At(Find(), d)); var dirId = Enclave.Shell.FileId.Of(Path.Combine(dir, "sous")); Directory.Move(Path.Combine(dir, "sous"), Path.Combine(dir, "ailleurs")); Check("retrouvé dans un dossier renommé", At(Find(), Path.Combine(dir, "ailleurs", "b.txt")) && At(Enclave.Shell.FileId.Find(dirId!, d), Path.Combine(dir, "ailleurs")));
+    File.Delete(Path.Combine(dir, "ailleurs", "b.txt")); Check("effacé : introuvable", Find() is null); Check("identifiant abîmé ou d'un autre disque : refusé", Enclave.Shell.FileId.Find("zz", a) is null && Enclave.Shell.FileId.Find(new string('Z', 48), a) is null && Enclave.Shell.FileId.Find(new string('0', 48), a) is null && Enclave.Shell.FileId.Of(@"\\serveur\x") is null);
 }
 // Textes : chaque clé utilisée existe, chaque clé existante sert.
 {

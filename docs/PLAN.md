@@ -9,11 +9,13 @@
 | 3 | Zone panier : rassembler, ranger, tout ressortir, annuler, fichiers perdus, 200 fichiers | VM : `phase4a`, disque comparé avant et après | Fait |
 | 4 | Barre des boîtes Ouvrir et Enregistrer, clavier compris | VM : `phase4b`, boîtes modernes, anciennes et celle d'Edge | Fait |
 | 5 | Tous les scénarios des phases 1 à 3 rejoués, mesures comprises | Tableau de résultats | Fait |
+| 6 | Deux limites levées : un panier suit ses fichiers renommés ou déplacés n'importe où sur leur disque ; la barre ne laisse rien dans l'historique d'adresses | Tests automatisés, VM : `phase4c` et `phase4b` | Fait |
 
 ### Choix de la phase 4
 - **La barre se montre seule, près de la boîte.** Une fonction qu'il faut aller chercher ne sert pas ; un réglage l'éteint.
 - **Aucune barre sans zone-dossier ni zone intelligente** : qui n'a que des zones ordinaires ne voit rien de nouveau.
 - **Le nom du fichier n'est jamais touché** et le clavier y revient : on clique le dossier, on tape le nom.
+- **Un fichier sorti d'un panier n'y est pas suivi** : glissé vers l'Explorateur ou une autre zone, il quitte le panier, comme avant.
 - **Une règle ne vise pas un panier** : son contenu est un choix fait à la main.
 - **Glisser vers l'Explorateur suit la règle de Windows** : déplacement sur le même disque, copie sinon, Ctrl pour forcer la copie.
 

@@ -28,10 +28,15 @@ sealed class Reader : IDisposable
 
     /// <summary>Chemins à lire à la place d'un dossier : le contenu d'un panier.</summary>
     public IReadOnlyList<string>? Paths { get; set; }
+    /// <summary>Identifiant de chaque fichier de panier déjà vu, par chemin.</summary>
+    public IReadOnlyDictionary<string, string> Ids { get; private set; } readonly Dictionary<string, string> _ids = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Fichiers d'un panier retrouvés ailleurs, juste avant le nouveau contenu.</summary>
+    public event Action<IReadOnlyList<(string Old, string New)>>? Followed;
 
     /// <param name="root">Dossier à lire ; nul pour le vrai bureau.</param>
-    public Reader(string? root, Query? query = null, IReadOnlyList<string>? paths = null)
+    public Reader(string? root, Query? query = null, IReadOnlyList<string>? paths = null, IReadOnlyDictionary<string, string>? ids = null)
     {
+        foreach (var (k, v) in ids ?? _ids) _ids[k] = v; Ids = _ids.ToDictionary(StringComparer.OrdinalIgnoreCase);
         Paths = paths; _root = paths != null ? "" : query?.Folder ?? root; _query = query;
         Folders = paths != null ? [] : _root != null ? [_root] : [Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory)];
         _delay = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(300) }; _delay.Tick += (_, _) => { _delay.Stop(); if (_dirty) { _dirty = false; Refresh(); } };
@@ -59,8 +64,8 @@ sealed class Reader : IDisposable
 
     public void Refresh() => _thread.Queue.BeginInvoke(() =>
     {
-        long start = Environment.TickCount64; List<Item>? items = null; int seen = 0;
-        try { Watch(); items = Paths is { } paths ? Gather(paths) : _query != null ? Find(_query) : _root != null ? ReadFolder(_root) : ReadDesktop(out seen); } catch (Exception e) when (e is COMException or InvalidCastException or IOException or UnauthorizedAccessException or ArgumentException) { }
+        long start = Environment.TickCount64; List<Item>? items = null; int seen = 0; var moved = new List<(string, string)>();
+        try { Watch(); items = Paths is { } paths ? Gather(paths, moved) : _query != null ? Find(_query) : _root != null ? ReadFolder(_root) : ReadDesktop(out seen); } catch (Exception e) when (e is COMException or InvalidCastException or IOException or UnauthorizedAccessException or ArgumentException) { }
         // Une vue vide du bureau n'est crue qu'après trois lectures : l'Explorateur annonce 0 élément pendant qu'il se redessine.
         if (_root is null && (items is null || (seen == 0 && _known > 0 && ++_empty < 3))) { Thread.Sleep(300); Soon(); return; }
         _empty = 0; _known = seen; bool alone = _root != null && _watch.Count == 0; long spent = Environment.TickCount64 - start;
@@ -68,7 +73,7 @@ sealed class Reader : IDisposable
         {
             if (_gone) return;
             if (_root != null) _delay.Interval = TimeSpan.FromMilliseconds(Math.Clamp(20 * spent, 300, 600_000)); // un gros dossier agité ne prend jamais plus de 5 % d'un cœur
-            if (alone) _late.Start(); Changed?.Invoke(items);
+            if (alone) _late.Start(); if (moved.Count > 0) Followed?.Invoke(moved); Changed?.Invoke(items);
         });
     });
 
@@ -103,17 +108,24 @@ sealed class Reader : IDisposable
     }
     readonly Dictionary<string, (DateTime Date, Item Item)> _described = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Lit le contenu d'un panier. Relu toutes les 10 s : seul ce qui a changé est décrit à nouveau, et un serveur absent n'est attendu qu'une fois.</summary>
-    List<Item> Gather(IReadOnlyList<string> paths)
+    /// <param name="moved">Reçoit les fichiers retrouvés sous un autre chemin.</param>
+    List<Item> Gather(IReadOnlyList<string> paths, List<(string, string)> moved)
     {
-        var l = new List<Item>(); var dead = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var p in paths)
+        var l = new List<Item>(); var dead = new HashSet<string>(StringComparer.OrdinalIgnoreCase); bool waited = false, learned = false;
+        foreach (var was in paths)
         {
-            var root = Path.GetPathRoot(p) ?? ""; if (dead.Contains(root)) continue;
-            if (!Path.Exists(p)) { if (!Directory.Exists(root)) dead.Add(root); continue; }
-            var date = File.GetLastWriteTimeUtc(p); if (!_described.TryGetValue(p, out var d) || d.Date != date) { if (Known(p) is not { } i) continue; _described[p] = d = (date, i); }
+            var p = was; var root = Path.GetPathRoot(p) ?? ""; if (dead.Contains(root)) continue;
+            if (!Path.Exists(p))
+            {
+                if (!Directory.Exists(root)) { dead.Add(root); continue; }
+                if (!_ids.TryGetValue(p, out var id) || FileId.Find(id, p) is not { } now) continue;
+                if (!waited) { waited = true; Thread.Sleep(500); } // des logiciels enregistrent en renommant l'ancien fichier : le nouveau prend son nom aussitôt après
+                if (!Path.Exists(p)) { moved.Add((p, now)); if (paths.Contains(now, StringComparer.OrdinalIgnoreCase)) continue; p = now; }
+            }
+            var date = File.GetLastWriteTimeUtc(p); if (!_described.TryGetValue(p, out var d) || d.Date != date) { if (Known(p) is not { } i) continue; _described[p] = d = (date, i); if (FileId.Of(p) is { } id && _ids.GetValueOrDefault(p) != id) { _ids[p] = id; learned = true; } }
             l.Add(d.Item);
         }
-        return l;
+        if (learned) Ids = _ids.ToDictionary(StringComparer.OrdinalIgnoreCase); return l;
     }
     /// <returns>Nul si le fichier a disparu.</returns>
     Item? Known(string path) { try { return Describe(Clsid.Item(path)); } catch (Exception e) when (e is COMException or IOException or ArgumentException or UnauthorizedAccessException) { return null; } }

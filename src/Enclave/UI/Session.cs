@@ -194,9 +194,9 @@ sealed class Session : IDisposable
             if (z.Basket is { } now && old.Reader.Paths is { } then && !then.SequenceEqual(now)) { old.Reader.Paths = [.. now]; old.Reader.Refresh(); }
             if (old.Source == source) return old; old.Dispose();
         }
-        var f = _feeds[z.Id] = new(source, z.Basket is { } paths ? new(null, null, [.. paths]) : z.Query is null ? new(source) : new(null, System.Text.Json.JsonSerializer.Deserialize<Query>(source))); // copie : la recherche tourne pendant qu'on la modifie
-        f.Reader.Renamed += ExternalRename; f.Reader.Touched += k => { if (f.Items.TryGetValue(k, out var vm) && vm.Loaded) LoadIcon(vm); };
-        f.Reader.Changed += l => { f.Read = true; f.Missing = l is null; Sync(f.Items, l ?? [], z.Basket != null); if (z.Basket != null) Leave(z.Id, f); Render(); }; f.Reader.Refresh(); return f;
+        var f = _feeds[z.Id] = new(source, z.Basket is { } paths ? new(null, null, [.. paths], z.Ids) : z.Query is null ? new(source) : new(null, System.Text.Json.JsonSerializer.Deserialize<Query>(source))); // copie : la recherche tourne pendant qu'on la modifie
+        f.Reader.Renamed += ExternalRename; f.Reader.Followed += Follow; f.Reader.Touched += k => { if (f.Items.TryGetValue(k, out var vm) && vm.Loaded) LoadIcon(vm); };
+        f.Reader.Changed += l => { f.Read = true; f.Missing = l is null; Sync(f.Items, l ?? [], z.Basket != null); if (z.Basket != null) { Leave(z.Id, f); Mark(z.Id, f.Reader.Ids); } Render(); }; f.Reader.Refresh(); return f;
     }
     readonly HashSet<string> _leaving = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Des fichiers d'un panier partent vers un autre logiciel. S'il les déplace, ils quittent aussi le panier.</summary>
@@ -206,6 +206,23 @@ sealed class Session : IDisposable
         if (_leaving.Count == 0 || Config.Zones.Find(z => z.Id == basket)?.Basket is not { } l) return;
         var gone = l.Where(k => _leaving.Contains(k) && !f.Items.ContainsKey(k)).ToList(); if (gone.Count == 0) return;
         Config.Release(gone); _leaving.ExceptWith(gone); _save.Stop(); _save.Start();
+    }
+    readonly HashSet<string> _moving = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Des fichiers de panier ont changé de nom ou de dossier hors d'Enclave : le panier les suit, sauf s'ils viennent justement d'en sortir.</summary>
+    void Follow(IReadOnlyList<(string Old, string New)> moved)
+    {
+        foreach (var (old, now) in moved)
+        {
+            bool renamed = string.Equals(Path.GetDirectoryName(old), Path.GetDirectoryName(now), StringComparison.OrdinalIgnoreCase); if (_moving.Contains(old) || (_leaving.Contains(old) && !renamed)) continue;
+            _leaving.Remove(old); if (Config.Rename(old, now, true)) { _save.Stop(); _save.Start(); }
+        }
+    }
+    /// <summary>Garde l'identifiant des fichiers du panier, pour les suivre aussi quand Enclave est fermé.</summary>
+    void Mark(Guid basket, IReadOnlyDictionary<string, string> known)
+    {
+        if (Config.Zones.Find(z => z.Id == basket) is not { Basket: { } l } z) return;
+        var ids = l.Distinct(StringComparer.OrdinalIgnoreCase).Where(known.ContainsKey).ToDictionary(k => k, k => known[k]); if (ids.Count == (z.Ids?.Count ?? 0) && ids.All(i => z.Ids!.GetValueOrDefault(i.Key) == i.Value)) return;
+        z.Ids = ids; _save.Stop(); _save.Start();
     }
     /// <summary>Dossier affiché par une zone-dossier : le sien, ou le sous-dossier ouvert.</summary>
     public string? PathOf(Zone z) => z.Folder is null ? null : _paths.TryGetValue(z.Id, out var p) && p.StartsWith(z.Folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase) ? p : z.Folder;
@@ -350,9 +367,10 @@ sealed class Session : IDisposable
     /// <param name="paths">Fichiers touchés. S'ils sont dans un panier, c'est l'action elle-même qui les en retire, une fois l'état d'avant gardé pour Ctrl+Z.</param>
     async Task<Outcome?> Run(IEnumerable<string> paths, Func<Task<Outcome>> op)
     {
-        _leaving.ExceptWith(paths);
+        paths = paths.ToList(); _leaving.ExceptWith(paths); _moving.UnionWith(paths);
         try { var r = await op(); Reread(); return r.Done.Count > 0 ? r : null; }
         catch (Exception e) when (e is COMException or IOException or UnauthorizedAccessException or ArgumentException) { _tray.Notify(L.T("FileFailed", e.Message)); Reread(); return null; }
+        finally { _ = Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => _moving.ExceptWith(paths)); } // après l'action qui met les paniers à jour
     }
 
     public async Task RenameItem(ItemVm vm, string name, IntPtr owner)

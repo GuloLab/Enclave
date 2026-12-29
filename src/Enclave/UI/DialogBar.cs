@@ -53,6 +53,6 @@ sealed class DialogBar : Window
     async void Go(string path)
     {
         if (Native.GetForegroundWindow() == Handle) Back();
-        _row.IsEnabled = false; if (!await Task.Run(() => FileBox.Go(Dialog, path))) _s.Notify(L.T("DialogFailed", path)); _row.IsEnabled = true;
+        FileBox.Forget(Dialog, path); _row.IsEnabled = false; if (!await Task.Run(() => FileBox.Go(Dialog, path))) _s.Notify(L.T("DialogFailed", path)); _row.IsEnabled = true;
     }
 }

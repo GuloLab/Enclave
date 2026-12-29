@@ -61,6 +61,8 @@ public sealed class Zone
     public Query? Query { get; set; }
     /// <summary>Zone panier : chemins de fichiers rassemblés, dans l'ordre. Ils restent dans leur dossier.</summary>
     public List<string>? Basket { get; set; }
+    /// <summary>Identifiant des fichiers du panier, par chemin : de quoi les suivre s'ils changent de nom ou de dossier hors d'Enclave.</summary>
+    public Dictionary<string, string>? Ids { get; set; }
     /// <summary>Son contenu ne vient pas du bureau.</summary>
     [JsonIgnore] public bool IsFeed => Folder != null || Query != null || Basket != null;
     /// <summary>Les zones d'un même groupe sont les onglets d'une seule fenêtre et partagent leur place.</summary>
@@ -141,14 +143,18 @@ public sealed class Config
         var held = Zones.SelectMany(z => z.Items).ToHashSet(StringComparer.OrdinalIgnoreCase); foreach (var k in Placed.Keys.Where(k => !held.Contains(k)).ToList()) Placed.Remove(k);
     }
 
+    /// <param name="baskets">Seulement dans les paniers.</param>
     /// <returns>Faux si aucune zone ne contenait cet élément.</returns>
-    public bool Rename(string oldKey, string newKey)
+    public bool Rename(string oldKey, string newKey, bool baskets = false)
     {
         bool found = false;
-        foreach (var l in Zones.SelectMany(z => new[] { z.Items, z.Basket ?? [] }))
-            for (int i = 0; i < l.Count; i++)
-                if (string.Equals(l[i], oldKey, StringComparison.OrdinalIgnoreCase)) { l[i] = newKey; found = true; }
-        if (Placed.Remove(oldKey, out var day)) Placed[newKey] = day;
+        static Predicate<string> Is(string key) => k => string.Equals(k, key, StringComparison.OrdinalIgnoreCase);
+        foreach (var l in Zones.SelectMany(z => new[] { baskets ? [] : z.Items, z.Basket ?? [] }).Where(l => l.Exists(Is(oldKey))))
+        {
+            if (!Is(oldKey)(newKey)) l.RemoveAll(Is(newKey)); // déjà là sous ce nom
+            l[l.FindIndex(Is(oldKey))] = newKey; found = true;
+        }
+        if (!baskets && Placed.Remove(oldKey, out var day)) Placed[newKey] = day;
         return found;
     }
 
