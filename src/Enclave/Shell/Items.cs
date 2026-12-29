@@ -64,18 +64,22 @@ sealed class Reader : IDisposable
 
     public void Refresh() => _thread.Queue.BeginInvoke(() =>
     {
-        long start = Environment.TickCount64; List<Item>? items = null; int seen = 0; var moved = new List<(string, string)>();
+        long start = Environment.TickCount64, work = Work(); List<Item>? items = null; int seen = 0; var moved = new List<(string, string)>();
         try { Watch(); items = Paths is { } paths ? Gather(paths, moved) : _query != null ? Find(_query) : _root != null ? ReadFolder(_root) : ReadDesktop(out seen); } catch (Exception e) when (e is COMException or InvalidCastException or IOException or UnauthorizedAccessException or ArgumentException) { }
         // Une vue vide du bureau n'est crue qu'après trois lectures : l'Explorateur annonce 0 élément pendant qu'il se redessine.
         if (_root is null && (items is null || (seen == 0 && _known > 0 && ++_empty < 3))) { Thread.Sleep(300); Soon(); return; }
-        _empty = 0; _known = seen; bool alone = _root != null && _watch.Count == 0; long spent = Environment.TickCount64 - start;
+        _empty = 0; _known = seen; bool alone = _root != null && _watch.Count == 0; long spent = Environment.TickCount64 - start; work = Work() - work;
         _ui.BeginInvoke(() =>
         {
             if (_gone) return;
-            if (_root != null) _delay.Interval = TimeSpan.FromMilliseconds(Math.Clamp(20 * spent, 300, 600_000)); // un gros dossier agité ne prend jamais plus de 5 % d'un cœur
+            if (_root != null) _delay.Interval = TimeSpan.FromMilliseconds(Math.Clamp(Math.Max(20 * work, Math.Min(spent, 5000)), 300, 600_000)); // un gros dossier agité ne prend jamais plus de 5 % d'un cœur ; une lecture seulement ralentie, par une veille ou un disque endormi, ne rend pas la zone sourde
             if (alone) _late.Start(); if (moved.Count > 0) Followed?.Invoke(moved); Changed?.Invoke(items);
         });
     });
+
+    /// <summary>Temps de calcul de ce thread, en ms.</summary>
+    static long Work() => GetThreadTimes(GetCurrentThread(), out _, out _, out var kernel, out var user) ? (kernel + user) / 10_000 : 0;
+    [DllImport("kernel32")] static extern IntPtr GetCurrentThread(); [DllImport("kernel32")] static extern bool GetThreadTimes(IntPtr thread, out long born, out long died, out long kernel, out long user);
 
     /// <summary>Les fichiers viennent du disque. La vue de l'Explorateur ne donne que le reste (Corbeille, Ce PC) : elle peut ignorer pendant longtemps des fichiers créés coup sur coup.</summary>
     /// <param name="seen">Nombre d'éléments dans la vue de l'Explorateur.</param>

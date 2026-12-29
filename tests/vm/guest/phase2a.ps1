@@ -46,5 +46,13 @@ $x = Hit 'Ajouter une règle'; Start-Sleep 1; $h = El $r 'Ajouter une règle'; [
 $x = Hit 'Supprimer la règle 2'; Start-Sleep 1; $x = Hit 'Supprimer la règle 1'; Start-Sleep 1; T 'sans règle, tout revient dans « À trier »' ((Names 'Factures') -eq '' -and (Item 'À trier' 'Facturé mai')) (Names 'À trier'); [void][N.Msg]::PostMessage($r.H, 0x10, 0, 0); Start-Sleep 1
 $z = Zone 'À trier'; [U]::Click($z.X + 200, $z.Y + 280, 1, $false); [U]::Keys(0x11, 0x5A); Start-Sleep 1; T 'Ctrl+Z rend la règle' (Item 'Factures' 'Facturé mai') (Names 'Factures')
 Stop-Process -Id $App.Id -Force; Start-Sleep 2; Start-Enclave; $ms = Wait-For { (Zones).Count -eq 4 -and (Item 'Factures' 'Facturé mai') -and (Item 'Projets' 'Client') -and (Item 'Récents' 'profond.txt') } 15000; T 'dossier, recherche et règle relus après un arrêt forcé' ($ms -ge 0) "$ms ms"
+Say '# lecture ralentie'
+# Hache l'exécution d'Enclave pendant 10 s, comme un disque endormi ou une machine surchargée : une lecture de quelques millisecondes en prend cent fois plus.
+Stop-Process -Id $App.Id -Force; Start-Sleep 2; Add-Type -Name Nt -Namespace N -MemberDefinition '[DllImport("ntdll")] public static extern int NtSuspendProcess(IntPtr h); [DllImport("ntdll")] public static extern int NtResumeProcess(IntPtr h);'
+New-Item -ItemType Directory C:\Gros | Out-Null; 1..3000 | ForEach-Object { [IO.File]::WriteAllText("C:\Gros\f$_.txt", 'x') }
+'{"version":1,"welcomed":true,"zones":[{"title":"À trier","isInbox":true,"monitorId":"","dx":40,"dy":40,"w":420,"h":300,"items":[]},{"title":"Gros","monitorId":"","dx":600,"dy":40,"w":420,"h":300,"folder":"C:\\Gros"}]}' | Set-Content C:\cfg\config.json -Encoding UTF8
+Start-Enclave; $x = Wait-For { Item 'Gros' 'f1.txt' } 15000; Start-Sleep 6
+Set-Content C:\Gros\0a.txt x; 1..30 | ForEach-Object { [void][N.Nt]::NtSuspendProcess($App.Handle); Start-Sleep -Milliseconds 300; [void][N.Nt]::NtResumeProcess($App.Handle); Start-Sleep -Milliseconds 5 }; $x = Wait-For { Item 'Gros' '0a.txt' } 5000
+Set-Content C:\Gros\0fin.txt x; $ms = Wait-For { Item 'Gros' '0fin.txt' } 8000; T 'une lecture ralentie ne rend pas la zone sourde' ($ms -ge 0) "$ms ms"
 T 'aucune erreur notée' (-not (Test-Path C:\cfg\erreurs.log)) $(if (Test-Path C:\cfg\erreurs.log) { Get-Content C:\cfg\erreurs.log -Raw })
 Shot 'fin.png'; Say "$Good réussis, $Bad échec(s)"
