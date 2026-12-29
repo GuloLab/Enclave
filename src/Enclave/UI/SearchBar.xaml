@@ -19,8 +19,9 @@
           </Style></ListBox.ItemContainerStyle>
           <ListBox.ItemTemplate><DataTemplate><DockPanel>
             <Image Source="{Binding Item.Icon}" Width="24" Height="24" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
-            <TextBlock DockPanel.Dock="Right" Text="{Binding Zone.Title}" FontSize="{StaticResource FontSize.Caption}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/>
-            <TextBlock ui:Label.Of="{Binding Item.Label}" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></DockPanel></DataTemplate></ListBox.ItemTemplate>
+            <TextBlock x:Name="From" DockPanel.Dock="Right" Text="{Binding Zone.Title}" FontSize="{StaticResource FontSize.Caption}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+            <TextBlock x:Name="What" ui:Label.Of="{Binding Item.Label}" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></DockPanel>
+            <DataTemplate.Triggers><DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter TargetName="What" Property="Foreground" Value="{DynamicResource SelectedTextBrush}"/><Setter TargetName="From" Property="Foreground" Value="{DynamicResource SelectedTextBrush}"/></DataTrigger></DataTemplate.Triggers></DataTemplate></ListBox.ItemTemplate>
         </ListBox></StackPanel></Border>
     </StackPanel>
   </Border>

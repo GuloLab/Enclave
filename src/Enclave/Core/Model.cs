@@ -59,7 +59,10 @@ public sealed class Zone
     public string? Folder { get; set; }
     /// <summary>Zone intelligente : la recherche montrée.</summary>
     public Query? Query { get; set; }
-    [JsonIgnore] public bool IsFeed => Folder != null || Query != null;
+    /// <summary>Zone panier : chemins de fichiers rassemblés, dans l'ordre. Ils restent dans leur dossier.</summary>
+    public List<string>? Basket { get; set; }
+    /// <summary>Son contenu ne vient pas du bureau.</summary>
+    [JsonIgnore] public bool IsFeed => Folder != null || Query != null || Basket != null;
     /// <summary>Les zones d'un même groupe sont les onglets d'une seule fenêtre et partagent leur place.</summary>
     public Guid? Group { get; set; }
     public bool Front { get; set; }
@@ -106,6 +109,8 @@ public sealed class Settings
     public List<string> Asked { get; set; } = [];
     public bool OpenOnHover { get; set; } = true;
     public bool Snap { get; set; } = true;
+    /// <summary>Montre les dossiers des zones à côté des boîtes Ouvrir et Enregistrer.</summary>
+    public bool Dialogs { get; set; } = true;
     public Shortcut Peek { get; set; } = new(Shortcut.Win | Shortcut.Shift, 0x45); // Win+Maj+E
 }
 
@@ -136,12 +141,27 @@ public sealed class Config
         var held = Zones.SelectMany(z => z.Items).ToHashSet(StringComparer.OrdinalIgnoreCase); foreach (var k in Placed.Keys.Where(k => !held.Contains(k)).ToList()) Placed.Remove(k);
     }
 
-    public void Rename(string oldKey, string newKey)
+    /// <returns>Faux si aucune zone ne contenait cet élément.</returns>
+    public bool Rename(string oldKey, string newKey)
     {
-        foreach (var z in Zones)
-            for (int i = 0; i < z.Items.Count; i++)
-                if (string.Equals(z.Items[i], oldKey, StringComparison.OrdinalIgnoreCase)) z.Items[i] = newKey;
+        bool found = false;
+        foreach (var l in Zones.SelectMany(z => new[] { z.Items, z.Basket ?? [] }))
+            for (int i = 0; i < l.Count; i++)
+                if (string.Equals(l[i], oldKey, StringComparison.OrdinalIgnoreCase)) { l[i] = newKey; found = true; }
         if (Placed.Remove(oldKey, out var day)) Placed[newKey] = day;
+        return found;
+    }
+
+    /// <summary>Met des chemins dans un panier, sans doublon. Ceux qui y sont déjà changent de place.</summary>
+    public static void Collect(IReadOnlyList<string> paths, Zone basket, int index = int.MaxValue)
+    {
+        var set = new HashSet<string>(paths, StringComparer.OrdinalIgnoreCase); var l = basket.Basket!; if (index < l.Count) index -= l.Take(index).Count(set.Contains);
+        l.RemoveAll(set.Contains); l.InsertRange(Math.Clamp(index, 0, l.Count), paths.Distinct(StringComparer.OrdinalIgnoreCase));
+    }
+    /// <summary>Retire des chemins d'un panier, ou de tous : le fichier vient de quitter son dossier.</summary>
+    public void Release(IEnumerable<string> paths, Zone? basket = null)
+    {
+        var set = new HashSet<string>(paths, StringComparer.OrdinalIgnoreCase); foreach (var z in basket is null ? Zones : [basket]) z.Basket?.RemoveAll(set.Contains);
     }
 
     public Rule? RuleFor(Item i, DateTime now, IReadOnlyList<Rule>? rules = null) => (rules ?? Rules).FirstOrDefault(r => !r.If.IsEmpty && Zones.Any(z => z.Id == r.Zone && !z.IsFeed) && r.If.Matches(i, now));

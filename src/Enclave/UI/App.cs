@@ -22,13 +22,14 @@ static class App
         var id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(dir.ToUpperInvariant())))[..16];
         using var wake = new EventWaitHandle(false, EventResetMode.AutoReset, $@"Local\Enclave-{id}", out bool first); if (!first) { wake.Set(); return 0; }
 
+        var store = new Store(dir); var load = Task.Run(store.Load); // pendant que WPF démarre
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly; // 88 Mo au lieu de 190 : mesuré en phase 0
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         foreach (var x in new[] { "ThemeTokens", "Styles" }) app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri($"/Enclave;component/UI/{x}.xaml", UriKind.Relative) });
         app.DispatcherUnhandledException += (_, e) => { Log(dir, e.Exception); e.Handled = true; };
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log(dir, e.ExceptionObject);
         Session s;
-        try { s = new(new Store(dir), root); }
+        try { s = new(store, load, root); }
         catch (InvalidDataException) { MessageBox.Show(L.T("AllBroken", dir), "Enclave", MessageBoxButton.OK, MessageBoxImage.None); return 1; }
         var listen = ThreadPool.RegisterWaitForSingleObject(wake, (_, _) => app.Dispatcher.BeginInvoke(s.OpenSettings), null, -1, false);
         app.SessionEnding += (_, _) => app.Shutdown(); app.Exit += (_, _) => { listen.Unregister(null); s.Dispose(); };

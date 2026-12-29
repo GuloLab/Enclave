@@ -13,11 +13,13 @@ using Monitor = Enclave.Core.Monitor;
 namespace Enclave.UI;
 
 /// <summary>Un élément affiché dans une zone. Son icône n'est lue que si elle devient visible.</summary>
-sealed class ItemVm(Item item, Action<ItemVm> load) : INotifyPropertyChanged
+/// <param name="far">Vient de n'importe quel dossier : l'infobulle dit lequel.</param>
+sealed class ItemVm(Item item, Action<ItemVm> load, bool far = false) : INotifyPropertyChanged
 {
     ImageSource? _icon; bool _editing, _dim, _over; string _match = "";
     public Item Item { get; private set; } = item;
     public string Key => Item.Key; public string Name => Item.Name;
+    public string Tip => far ? $"{Name}\n{Path.GetDirectoryName(Key)}" : Name;
     public string Modified => Item.Modified == default ? "" : Item.Modified.ToString("g", L.French);
     public string Size => Item.Folder || Item.Virtual ? "" : L.Size(Item.Size);
     public bool Loaded { get; private set; }
@@ -47,19 +49,21 @@ sealed class Session : IDisposable
 {
     public const string KeysFormat = "Enclave.Keys", Bin = "::{645FF040-5081-101B-9F08-00AA002F954E}";
     readonly Store _store; readonly bool _realDesktop; readonly History _history = new(); readonly Reader _reader; readonly IconLoader _icons = new(); readonly MenuClient _menu = new();
-    readonly Dictionary<string, ItemVm> _items = new(StringComparer.OrdinalIgnoreCase); List<ZoneWindow> _windows = []; readonly Dictionary<Guid, Feed> _feeds = []; readonly Dictionary<Guid, string> _paths = []; Dictionary<Guid, List<ItemVm>> _content = []; readonly Hotkey _hotkey = new(); readonly FrontApp _front = new(); Situation _now = new("", default, []); SearchBar? _peek; Backdrop? _veil; IntPtr _before; bool _peekSeen; readonly Anchor _anchor; readonly DesktopMouse _mouse = new(); readonly Draft _draft;
+    readonly Dictionary<string, ItemVm> _items = new(StringComparer.OrdinalIgnoreCase); List<ZoneWindow> _windows = []; readonly Dictionary<Guid, Feed> _feeds = []; readonly Dictionary<Guid, string> _paths = []; Dictionary<Guid, List<ItemVm>> _content = []; readonly Hotkey _hotkey = new(); readonly FrontApp _front = new(); Situation _now = new("", default, []); SearchBar? _peek; DialogBar? _bar; IntPtr _plain; Backdrop? _veil; IntPtr _before; bool _peekSeen; readonly Anchor _anchor; readonly DesktopMouse _mouse = new(); readonly Draft _draft;
     readonly DispatcherTimer _save, _display, _dates; readonly Tray _tray; Dictionary<string, BitmapSource> _walls = []; List<Monitor> _monitors; Task _saving = Task.CompletedTask; bool _hidden, _undoing; FirstRun? _first; int _iconPx; SettingsWindow? _settings;
 
     public Config Config { get; private set; }
     public IReadOnlyList<Monitor> Monitors => _monitors;
     public Store Store => _store;
     public bool Hidden => _hidden;
+    /// <summary>Zone d'où part le glisser en cours.</summary>
+    public Zone? Source { get; set; }
     public string? NextUndo => _history.NextLabel;
     string Marker => Path.Combine(_store.Dir, "icones-masquees");
 
-    public Session(Store store, string? desktopRoot)
+    public Session(Store store, Task<(Config?, DateTime?)> load, string? desktopRoot)
     {
-        _store = store; _realDesktop = desktopRoot is null; var (config, restored) = store.Load(); Config = config ?? new(); Theme.Apply(Config.Settings.Theme);
+        _store = store; _realDesktop = desktopRoot is null; var (config, restored) = load.GetAwaiter().GetResult(); Config = config ?? new(); Theme.Apply(Config.Settings.Theme);
         _monitors = Screens.Read(); _iconPx = IconPx();
         _anchor = new(() => _windows.Select(w => w.Handle)); _tray = new(this); _draft = new(this);
         _save = new() { Interval = TimeSpan.FromSeconds(0.5) }; _save.Tick += (_, _) => SaveNow();
@@ -69,7 +73,7 @@ sealed class Session : IDisposable
         if (Config.Zones.Count > 0) ShowNative(false);
         _reader = new(desktopRoot); _reader.Changed += l => ItemsChanged(l ?? []); _reader.Renamed += ExternalRename; _reader.Touched += k => { if (_items.TryGetValue(k, out var vm) && vm.Loaded) LoadIcon(vm); };
         Render(); LoadWalls(); _reader.Refresh();
-        _anchor.Foreground += pid => { if (pid == Environment.ProcessId) _peekSeen = true; else if (_peekSeen && pid != _menu.HostId) EndPeek(false); if (Shaped) { var was = Config.Zones.Select(ShapeOf).ToList(); Sense(); if (!Config.Zones.Select(ShapeOf).SequenceEqual(was)) Render(); } }; // l'ancienne application est encore devant pendant l'ouverture
+        _anchor.Foreground += _ => Dialogs(); _anchor.Foreground += pid => { if (pid == Environment.ProcessId) _peekSeen = true; else if (_peekSeen && pid != _menu.HostId) EndPeek(false); if (Shaped) { var was = Config.Zones.Select(ShapeOf).ToList(); Sense(); if (!Config.Zones.Select(ShapeOf).SequenceEqual(was)) Render(); } }; // l'ancienne application est encore devant pendant l'ouverture
         _hotkey.Pressed += TogglePeek; if (!_hotkey.Set(Config.Settings.Peek)) _tray.Notify(L.T("PeekTaken", L.Keys(Config.Settings.Peek)));
         _anchor.HostChanged += () => { if (Config.Zones.Count > 0) ShowNative(false); _reader.Soon(); };
         _mouse.DoubleClick += () => { if (Config.Zones.Count > 0) SetHidden(!_hidden); }; _mouse.Drawing += b => { if (CanDraw()) _draft.Follow(b); }; _mouse.Drawn += _draft.Propose; _mouse.Pressed += _draft.Dismiss;
@@ -140,6 +144,7 @@ sealed class Session : IDisposable
         Native.SHGetKnownFolderPath(new("374DE290-123F-4565-9164-39C4925E467B"), 0, 0, out var downloads);
         CreateZone(px, z => { z.Title = L.T("SmartTitle"); z.Query = new() { Folder = downloads, If = new() { Days = 7 } }; });
     }
+    public void CreateBasket(Box? px) => CreateZone(px, z => { z.Title = L.T("BasketTitle"); z.Basket = []; });
     public static string? AskFolder(string start) { var d = new OpenFolderDialog { Title = L.T("PickFolder"), InitialDirectory = start }; return d.ShowDialog() == true ? d.FolderName : null; }
 
     public void SaveSnapshot(string name) => Try(() => { _store.SaveSnapshot(Config, name); _tray.Notify(L.T("SnapshotSaved")); });
@@ -155,7 +160,7 @@ sealed class Session : IDisposable
     {
         if (Shaped) Sense(); var fronts = Config.Fronts(); var layout = Layout.Place(fronts, _monitors); var mine = Config.Zones.Count > 0 ? Config.Distribute(_items.Values.Select(v => v.Item), DateTime.Now) : [];
         foreach (var id in _feeds.Keys.Where(id => Config.Zones.All(z => z.Id != id || !z.IsFeed)).ToList()) { _feeds[id].Dispose(); _feeds.Remove(id); _paths.Remove(id); }
-        _content = Config.Zones.ToDictionary(z => z.Id, z => z.IsFeed && FeedOf(z) is var f ? Sorting.Apply(f.Items.Values.Select(v => v.Item), z.Order).Select(i => f.Items[i.Key]).ToList() : mine[z.Id].Select(i => _items[i.Key]).ToList());
+        _content = Config.Zones.ToDictionary(z => z.Id, z => z.IsFeed && FeedOf(z) is var f ? z.Basket is { } b ? Sorting.Apply(b.Where(f.Items.ContainsKey).Select(k => f.Items[k].Item), z.Order).Select(i => f.Items[i.Key]).ToList() : Sorting.Apply(f.Items.Values.Select(v => v.Item), z.Order).Select(i => f.Items[i.Key]).ToList() : mine[z.Id].Select(i => _items[i.Key]).ToList());
         var free = _windows.ToList(); var used = new List<ZoneWindow>(); bool added = false;
         foreach (var z in fronts)
         {
@@ -183,11 +188,24 @@ sealed class Session : IDisposable
 
     Feed FeedOf(Zone z)
     {
-        var source = z.Query is { } q ? System.Text.Json.JsonSerializer.Serialize(q) : PathOf(z)!;
-        if (_feeds.TryGetValue(z.Id, out var old)) { if (old.Source == source) return old; old.Dispose(); }
-        var f = _feeds[z.Id] = new(source, z.Query is null ? new(source) : new(null, System.Text.Json.JsonSerializer.Deserialize<Query>(source))); // copie : la recherche tourne pendant qu'on la modifie
-        f.Reader.Touched += k => { if (f.Items.TryGetValue(k, out var vm) && vm.Loaded) LoadIcon(vm); };
-        f.Reader.Changed += l => { f.Read = true; f.Missing = l is null; Sync(f.Items, l ?? []); Render(); }; f.Reader.Refresh(); return f;
+        var source = z.Basket != null ? "" : z.Query is { } q ? System.Text.Json.JsonSerializer.Serialize(q) : PathOf(z)!;
+        if (_feeds.TryGetValue(z.Id, out var old))
+        {
+            if (z.Basket is { } now && old.Reader.Paths is { } then && !then.SequenceEqual(now)) { old.Reader.Paths = [.. now]; old.Reader.Refresh(); }
+            if (old.Source == source) return old; old.Dispose();
+        }
+        var f = _feeds[z.Id] = new(source, z.Basket is { } paths ? new(null, null, [.. paths]) : z.Query is null ? new(source) : new(null, System.Text.Json.JsonSerializer.Deserialize<Query>(source))); // copie : la recherche tourne pendant qu'on la modifie
+        f.Reader.Renamed += ExternalRename; f.Reader.Touched += k => { if (f.Items.TryGetValue(k, out var vm) && vm.Loaded) LoadIcon(vm); };
+        f.Reader.Changed += l => { f.Read = true; f.Missing = l is null; Sync(f.Items, l ?? [], z.Basket != null); if (z.Basket != null) Leave(z.Id, f); Render(); }; f.Reader.Refresh(); return f;
+    }
+    readonly HashSet<string> _leaving = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Des fichiers d'un panier partent vers un autre logiciel. S'il les déplace, ils quittent aussi le panier.</summary>
+    public async void Leaving(IEnumerable<string> keys, Zone z) { _leaving.UnionWith(keys); foreach (var wait in new[] { 300, 2000 }) { await Task.Delay(wait); if (_feeds.TryGetValue(z.Id, out var f)) f.Reader.Refresh(); } }
+    void Leave(Guid basket, Feed f)
+    {
+        if (_leaving.Count == 0 || Config.Zones.Find(z => z.Id == basket)?.Basket is not { } l) return;
+        var gone = l.Where(k => _leaving.Contains(k) && !f.Items.ContainsKey(k)).ToList(); if (gone.Count == 0) return;
+        Config.Release(gone); _leaving.ExceptWith(gone); _save.Stop(); _save.Start();
     }
     /// <summary>Dossier affiché par une zone-dossier : le sien, ou le sous-dossier ouvert.</summary>
     public string? PathOf(Zone z) => z.Folder is null ? null : _paths.TryGetValue(z.Id, out var p) && p.StartsWith(z.Folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase) ? p : z.Folder;
@@ -219,6 +237,7 @@ sealed class Session : IDisposable
     public void TogglePeek()
     {
         if (Peeking) { EndPeek(true); return; }
+        if (_bar is { } b && Native.GetForegroundWindow() == b.Dialog) { b.Take(); return; }
         if (Config.Zones.Count == 0) return;
         bool shaped = Shaped; _before = Native.GetForegroundWindow();
         if (!SystemParameters.HighContrast) _veil = new(((Color)Application.Current.Resources["PeekBackdropColor"]).ScA);
@@ -237,6 +256,18 @@ sealed class Session : IDisposable
         text = text.Trim(); var all = Config.Zones.SelectMany(z => Content(z).Select(i => (Item: i, Zone: z))).ToList();
         foreach (var (i, _) in all) { bool hit = text.Length == 0 || Core.Search.Match(i.Name, text); i.Match = hit ? text : ""; i.Dim = !hit; }
         return text.Length == 0 ? [] : all.Where(x => !x.Item.Dim).OrderBy(x => Core.Search.Rank(x.Item.Name, text)).ThenBy(x => x.Item.Name, Sorting.Natural).DistinctBy(x => x.Item.Key).Take(8).ToList();
+    }
+
+    // ---- Boîtes Ouvrir et Enregistrer des autres logiciels ----
+
+    /// <summary>Colle la barre à la boîte de fichiers qui est devant, ou la retire.</summary>
+    async void Dialogs(int tries = 15)
+    {
+        var f = Native.GetForegroundWindow(); if (_bar is { } b && (f == b.Handle || (f == b.Dialog && Config.Settings.Dialogs))) return;
+        _bar?.Close(); _bar = null; if (f == _plain || !Config.Settings.Dialogs || Native.Class(f) != "#32770") return;
+        var places = Config.Zones.Where(z => _feeds.GetValueOrDefault(z.Id) is { Read: true, Missing: false }).Select(z => (z.Title, Path: PathOf(z) ?? z.Query?.Folder, Smart: z.Query != null, z.Private)).Where(p => p.Path != null).DistinctBy(p => p.Path!.TrimEnd('\\'), StringComparer.OrdinalIgnoreCase).ToList(); if (places.Count == 0) return;
+        if (!FileBox.Is(f)) { if (tries == 0) _plain = f; else { await Task.Delay(100); Dialogs(tries - 1); } return; } // une boîte s'affiche avant d'être complète ; après 1,5 s, c'est un message ordinaire
+        _bar = new(this, f, places.Select(p => (p.Title, p.Path!, p.Smart)).ToList(), places.Exists(p => p.Private)); _bar.Show();
     }
 
     // ---- Écrans ----
@@ -299,14 +330,14 @@ sealed class Session : IDisposable
         Sync(_items, list); Render();
         if (!Config.Welcomed && _first is null) { _first = new FirstRun(this, list); _first.Show(); _first.Activate(); }
     }
-    void Sync(Dictionary<string, ItemVm> known, IReadOnlyList<Item> list)
+    void Sync(Dictionary<string, ItemVm> known, IReadOnlyList<Item> list, bool far = false)
     {
         var present = list.Select(i => i.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var k in known.Keys.Where(k => !present.Contains(k)).ToList()) known.Remove(k);
-        foreach (var i in list) if (known.TryGetValue(i.Key, out var vm)) vm.Update(i); else known[i.Key] = new ItemVm(i, LoadIcon);
+        foreach (var i in list) if (known.TryGetValue(i.Key, out var vm)) vm.Update(i); else known[i.Key] = new ItemVm(i, LoadIcon, far);
     }
     void LoadIcon(ItemVm vm) => _icons.Load(vm.Key, _iconPx, img => vm.Icon = img);
-    void ExternalRename(string old, string now) { if (Config.ZoneOf(old) != null) { Config.Rename(old, now); _save.Stop(); _save.Start(); } _history.Rename(old, now); }
+    void ExternalRename(string old, string now) { if (Config.Rename(old, now)) { _save.Stop(); _save.Start(); } _history.Rename(old, now); }
 
     /// <param name="from">Zone d'où vient la demande : une zone-dossier ouvre ses sous-dossiers sur place.</param>
     public void Open(IReadOnlyList<ItemVm> items, Zone? from = null)
@@ -316,8 +347,10 @@ sealed class Session : IDisposable
     }
     void Reread() { _reader.Soon(); foreach (var z in Config.Zones) if (z.Folder != null && _feeds.TryGetValue(z.Id, out var f)) f.Reader.Soon(); }
 
-    async Task<Outcome?> Run(Func<Task<Outcome>> op)
+    /// <param name="paths">Fichiers touchés. S'ils sont dans un panier, c'est l'action elle-même qui les en retire, une fois l'état d'avant gardé pour Ctrl+Z.</param>
+    async Task<Outcome?> Run(IEnumerable<string> paths, Func<Task<Outcome>> op)
     {
+        _leaving.ExceptWith(paths);
         try { var r = await op(); Reread(); return r.Done.Count > 0 ? r : null; }
         catch (Exception e) when (e is COMException or IOException or UnauthorizedAccessException or ArgumentException) { _tray.Notify(L.T("FileFailed", e.Message)); Reread(); return null; }
     }
@@ -326,14 +359,19 @@ sealed class Session : IDisposable
     {
         name = name.Trim(); if (name.Length == 0 || name == vm.Name || vm.Item.Virtual) return;
         var ext = Path.GetExtension(vm.Key); if (!vm.Item.Folder && ext.Length > 0 && !vm.Name.EndsWith(ext, StringComparison.OrdinalIgnoreCase)) name += ext; // extension masquée par l'Explorateur
-        if (await Run(() => Files.Rename(vm.Key, name, owner)) is { } r) Modify(L.T("DoRename", vm.Name), () => Config.Rename(r.Done[0].Old, r.Done[0].New ?? r.Done[0].Old), r);
+        if (await Run([vm.Key], () => Files.Rename(vm.Key, name, owner)) is { } r) Modify(L.T("DoRename", vm.Name), () => Config.Rename(r.Done[0].Old, r.Done[0].New ?? r.Done[0].Old), r);
     }
     public async Task Recycle(IEnumerable<string> keys, IntPtr owner)
     {
         var paths = keys.Where(k => !IsVirtual(k)).ToList(); if (paths.Count == 0) return;
-        if (await Run(() => Files.Recycle(paths, owner)) is { } r) Modify(L.T("DoRecycle"), () => { }, r);
+        if (await Run(paths, () => Files.Recycle(paths, owner)) is { } r) Modify(L.T("DoRecycle"), () => Config.Release(Gone(r)), r);
     }
-    public void Assign(IReadOnlyList<string> keys, Zone z, int index) { Modify(L.T("DoAssign", z.Title), () => Config.Assign(keys, z, index)); Learn(keys, z); }
+    static IEnumerable<string> Gone(Outcome o) => o.Done.Select(d => d.Old);
+    /// <param name="from">Panier d'où viennent ces éléments : ils le quittent.</param>
+    public void Assign(IReadOnlyList<string> keys, Zone z, int index, Zone? from = null) { Modify(L.T("DoAssign", z.Title), () => { Config.Assign(keys, z, index); if (from?.Basket != null) Config.Release(keys, from); }); Learn(keys, z); }
+    public void Collect(IReadOnlyList<string> paths, Zone z, int index) { var real = paths.Where(p => !IsVirtual(p)).ToList(); if (real.Count > 0) Modify(L.T("DoAssign", z.Title), () => Config.Collect(real, z, index)); }
+    /// <summary>Retire du panier, ou le vide. Aucun fichier n'est touché.</summary>
+    public void Release(IEnumerable<string>? paths, Zone z) => Modify(L.T(paths is null ? "BasketEmptyAll" : "BasketRemove"), () => Config.Release(paths ?? [.. z.Basket!], z));
     /// <summary>Après trois rangements semblables à la main, propose une fois la règle, avec ce qu'elle ferait.</summary>
     void Learn(IReadOnlyList<string> keys, Zone z)
     {
@@ -345,33 +383,33 @@ sealed class Session : IDisposable
     /// <summary>Une phrase qui explique la présence d'un élément, et la règle en cause.</summary>
     public (string Text, Rule? Rule) Why(Item i, Zone z)
     {
+        if (z.Basket != null) return (L.T("WhyBasket", Path.GetDirectoryName(i.Key)), null);
         if (z.Query is { } q) return (L.T("WhyQuery", L.Describe(q.If), q.Folder), null); if (PathOf(z) is { } dir) return (L.T("WhyFolder", dir), null);
         var (reason, rule, day) = Config.Why(i, DateTime.Now);
         return (reason switch { Reason.ByHand => day is { } d ? L.T("WhyHand", d) : L.T("WhyFirst"), Reason.ByRule => L.T("WhyRule", Config.Rules.IndexOf(rule!) + 1, z.Title, L.Describe(rule!.If)), _ => L.T("WhyNowhere") }, rule);
     }
 
     /// <summary>Range des fichiers venus d'ailleurs. Dans une zone classique, ceux du bureau ne font que changer de zone ; dans une zone-dossier, ils y sont vraiment déplacés ou copiés.</summary>
-    public async Task Bring(IReadOnlyList<string> paths, Zone z, int index, bool copy, IntPtr owner)
+    /// <param name="from">Panier d'où viennent ces fichiers : sauf copie, ils le quittent.</param>
+    public async Task Bring(IReadOnlyList<string> paths, Zone z, int index, bool copy, IntPtr owner, Zone? from = null)
     {
-        if (PathOf(z) is { } dir) { await Put(paths, dir, z.Title, copy, owner); return; }
+        if (z.Basket != null) { Collect(paths, z, index); return; }
+        if (PathOf(z) is { } dir) { await Put(paths, dir, z.Title, copy, owner, from); return; }
         if (z.IsFeed) return; // une recherche ne reçoit rien
         bool Here(string p) => IsVirtual(p) || _reader.Folders.Contains(Path.GetDirectoryName(p) ?? "", StringComparer.OrdinalIgnoreCase);
         var here = copy ? [] : paths.Where(Here).ToList(); var away = paths.Except(here).ToList();
-        if (here.Count > 0) Assign(here, z, index);
-        if (away.Count == 0) return;
-        if (await Run(() => copy ? Files.Copy(away, _reader.Folders[0], owner) : Files.Move(away, _reader.Folders[0], owner)) is { } r)
-        {
-            var now = r.Done.Where(d => d.New != null).Select(d => d.New!).ToList(); Modify(L.T(copy ? "DoCopyFiles" : "DoMoveFiles", z.Title), () => Config.Assign(now, z, index), r); Learn(now, z);
-        }
+        if (away.Count == 0 || await Run(away, () => copy ? Files.Copy(away, _reader.Folders[0], owner) : Files.Move(away, _reader.Folders[0], owner)) is not { } r) { if (here.Count > 0) Assign(here, z, index, from); return; }
+        var now = here.Concat(r.Done.Where(d => d.New != null).Select(d => d.New!)).ToList(); Modify(L.T(copy ? "DoCopyFiles" : "DoMoveFiles", z.Title), () => { Config.Assign(now, z, index); if (!copy) { Config.Release(Gone(r)); if (from != null) Config.Release(here, from); } }, r); Learn(now, z);
     }
     /// <summary>Dossier où vont des fichiers lâchés sur un élément, ou <see cref="Bin"/> ; nul s'il n'en reçoit pas.</summary>
     public static string? Inside(Item i) => i.Folder ? i.Key : i.Key.Equals(Bin, StringComparison.OrdinalIgnoreCase) ? Bin : i.Key.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) && Reader.Fixed(i.Target) && Directory.Exists(i.Target) ? i.Target : null;
     /// <summary>Déplace ou copie vraiment des fichiers dans un dossier, ou les met à la Corbeille.</summary>
-    public async Task Put(IReadOnlyList<string> paths, string into, string name, bool copy, IntPtr owner)
+    public async Task Put(IReadOnlyList<string> paths, string into, string name, bool copy, IntPtr owner, Zone? from = null)
     {
         if (into == Bin) { await Recycle(paths, owner); return; }
-        var real = paths.Where(p => !IsVirtual(p) && (copy || !string.Equals(Path.GetDirectoryName(p), into, StringComparison.OrdinalIgnoreCase))).ToList();
-        if (real.Count > 0 && await Run(() => copy ? Files.Copy(real, into, owner) : Files.Move(real, into, owner)) is { } done) Modify(L.T(copy ? "DoCopyFiles" : "DoMoveFiles", name), () => { }, done);
+        var real = paths.Where(p => !IsVirtual(p) && (copy || !string.Equals(Path.GetDirectoryName(p), into, StringComparison.OrdinalIgnoreCase))).ToList(); var there = from?.Basket is null ? [] : paths.Except(real).ToList(); // déjà arrivés
+        if (real.Count == 0) { if (there.Count > 0) Release(there, from!); return; }
+        if (await Run(real, () => copy ? Files.Copy(real, into, owner) : Files.Move(real, into, owner)) is { } done) Modify(L.T(copy ? "DoCopyFiles" : "DoMoveFiles", name), () => { if (!copy) { Config.Release(Gone(done)); if (there.Count > 0) Config.Release(there, from); } }, done);
     }
     public static bool SameVolume(string path, string folder) => string.Equals(Path.GetPathRoot(path), Path.GetPathRoot(folder), StringComparison.OrdinalIgnoreCase);
     static bool IsVirtual(string key) => key.StartsWith("::", StringComparison.Ordinal);
@@ -388,7 +426,7 @@ sealed class Session : IDisposable
         IDataObject? d; try { d = Clipboard.GetDataObject(); } catch (COMException) { return; }
         if (d?.GetData(DataFormats.FileDrop) is not string[] files) return;
         bool cut = d.GetData("Preferred DropEffect") is MemoryStream s && s.Length >= 4 && (s.ReadByte() & 2) != 0;
-        await Bring(files, z, int.MaxValue, !cut, owner); if (cut) try { Clipboard.Clear(); } catch (COMException) { }
+        await Bring(files, z, int.MaxValue, !cut, owner); if (cut && z.Basket is null) try { Clipboard.Clear(); } catch (COMException) { }
     }
     public static DataObject Data(IReadOnlyList<ItemVm> items)
     {
@@ -397,8 +435,13 @@ sealed class Session : IDisposable
         return d;
     }
 
-    /// <returns>« rename », « delete », « extra0 » pour « Pourquoi est-ce ici ? » ou « extra1 » pour « Montrer dans une zone ».</returns>
-    public async Task<string> ItemMenu(IReadOnlyList<ItemVm> items, Point px) => await _menu.Show(new((int)px.X, (int)px.Y, (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0, items.Select(i => i.Key).ToArray(), items is [{ } one] ? one.Item.Folder ? [L.T("Why"), L.T("ShowInZone")] : [L.T("Why")] : [])) is { } r ? r is ['!', .. var why] ? Failed(why) : r : "";
+    /// <returns>« rename », « delete », « why », « zone » pour « Montrer dans une zone », « out » pour « Retirer du panier », ou vide.</returns>
+    public async Task<string> ItemMenu(IReadOnlyList<ItemVm> items, Point px, bool basket)
+    {
+        var more = new List<(string Verb, string Text)>(); if (items is [var one]) { more.Add(("why", L.T("Why"))); if (one.Item.Folder) more.Add(("zone", L.T("ShowInZone"))); } if (basket) more.Add(("out", L.T("BasketRemove")));
+        var r = await _menu.Show(new((int)px.X, (int)px.Y, (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0, items.Select(i => i.Key).ToArray(), more.Select(m => m.Text).ToArray()));
+        return r is null ? "" : r is ['!', .. var why] ? Failed(why) : r.StartsWith("extra", StringComparison.Ordinal) ? more[int.Parse(r[5..])].Verb : r;
+    }
     string Failed(string why) { _tray.Notify(L.T("FileFailed", why)); return ""; }
 
     // ---- Divers ----

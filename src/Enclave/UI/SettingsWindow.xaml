@@ -23,6 +23,7 @@
           <Border Style="{StaticResource Card}"><DockPanel>
             <TextBox x:Name="PeekKey" DockPanel.Dock="Right" Width="170" Height="32" IsReadOnly="True" IsReadOnlyCaretVisible="False" VerticalAlignment="Center" Margin="16,0,0,0" AutomationProperties.Name="{ui:Text PeekSetting}" PreviewKeyDown="PeekTyped"/>
             <StackPanel><TextBlock Text="{ui:Text PeekSetting}" Foreground="{DynamicResource TextBrush}"/><TextBlock x:Name="PeekHint" Text="{ui:Text PeekSettingHint}" Style="{StaticResource Hint}" Margin="0,2,0,0" AutomationProperties.LiveSetting="Polite"/></StackPanel></DockPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Dialogs" Content="{ui:Text DialogSetting}" Checked="Changed" Unchecked="Changed"/><TextBlock Text="{ui:Text DialogSettingHint}" Style="{StaticResource Hint}" Margin="30,2,0,0"/></StackPanel></Border>
           <Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="AutoStart" Content="{ui:Text AutoStart}" Checked="AutoStartClick" Unchecked="AutoStartClick"/><TextBlock Text="{ui:Text AutoStartHint}" Style="{StaticResource Hint}" Margin="30,2,0,0"/></StackPanel></Border>
         </StackPanel>
         <StackPanel x:Name="Rules" Visibility="Collapsed">

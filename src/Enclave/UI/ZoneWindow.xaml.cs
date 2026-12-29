@@ -17,9 +17,9 @@ sealed partial class ZoneWindow : Window
 {
     readonly Session _s; readonly DispatcherTimer _pointer; Zone _z = new(); Placement _p; Monitor _m = null!; BitmapSource? _wall; System.Collections.ObjectModel.ObservableCollection<ItemVm> _items = []; List<ItemVm> _all = []; int _limit; (Guid, string?, string) _shown; List<Zone> _tabs = []; Feed? _feed;
     /// <summary>Au-delà, une zone montre le nombre des autres et un lien vers le dossier : dessiner des milliers d'icônes figerait l'interface.</summary>
-    const int Max = 300, Batch = 40;
+    const int Max = 300, Batch = 40; public const string BasketGlyph = "\uE7BF";
     Box _now; bool _peek, _busy, _moved; int _grip; Box _start; double _startScale; POINT _from; long _since; Point _press; ItemVm? _pressed, _clicked; int _clickedAt; bool _pressedSelected; Stopwatch? _roll; Box _rollFrom, _rollTo;
-    string _filter = "", _head = ""; Config? _headOf; View? _view; bool _tearing; ZoneWindow? _aim; Zone? _hoverTab; long _hoverSince; bool _secret, _guarded; Point? _corner; HashSet<ItemVm> _before = []; ItemVm? _over; string? _into;
+    string _filter = "", _head = ""; Config? _headOf; View? _view; bool _tearing; ZoneWindow? _aim; Zone? _hoverTab; long _hoverSince, _ctrlUp; bool _secret, _guarded; Point? _corner; HashSet<ItemVm> _before = []; ItemVm? _over; string? _into;
     /// <summary>Un contexte cache toute la fenêtre.</summary>
     public bool Away { get; set; }
     public IntPtr Handle { get; } public Zone Zone => _z;
@@ -75,9 +75,10 @@ sealed partial class ZoneWindow : Window
         var found = _filter.Length == 0 ? _all : _all.Where(i => Search.Match(i.Name, _filter)).ToList(); int more = found.Count - Max; var items = found.Take(_limit).ToList();
         Count.Text = _all.Count.ToString(); Pill.Visibility = _z.IsInbox && _all.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         Info.Visibility = _z.Query is null ? Visibility.Collapsed : Visibility.Visible; if (_z.Query is { } q) Info.Text = q.If.Days > 0 ? L.T("SmartInfo", q.If.Days, _all.Count) : $"{_all.Count}";
+        Take.Visibility = _z.Basket != null && _all.Count > 0 ? Visibility.Visible : Visibility.Collapsed; if (_z.Basket is { } b) { Take.Content = L.T("BasketTake", _all.Count); int lost = _feed is { Read: true } ? b.Count - _all.Count : 0; if (lost > 0) { Info.Visibility = Visibility.Visible; Info.Text = L.T("BasketLost", lost); } }
         More.Visibility = more > 0 ? Visibility.Visible : Visibility.Collapsed; if (more > 0) More.Content = L.T(_z.IsFeed ? "MoreOpen" : "More", more);
         Hint.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        Hint.Text = L.T(_filter.Length > 0 && _all.Count > 0 ? "NoMatch" : _feed is { Read: false } ? "Reading" : _feed is { Missing: true } ? "FolderMissing" : _z.IsInbox ? "InboxEmpty" : _z.Query != null ? "SmartEmpty" : _z.Folder != null ? "FolderEmpty" : "Empty");
+        Hint.Text = L.T(_filter.Length > 0 && _all.Count > 0 ? "NoMatch" : _feed is { Read: false } ? "Reading" : _feed is { Missing: true } ? "FolderMissing" : _z.IsInbox ? "InboxEmpty" : _z.Query != null ? "SmartEmpty" : _z.Basket != null ? "BasketHint" : _z.Folder != null ? "FolderEmpty" : "Empty");
         if (_filter.Length > 0) foreach (var i in items) i.Match = _filter;
         if (items.Take(_items.Count).SequenceEqual(_items)) { foreach (var i in items.Skip(_items.Count)) _items.Add(i); return; }
         var keep = Selected; bool focus = List.IsKeyboardFocusWithin; List.ItemsSource = _items = new(items); foreach (var i in keep.Where(items.Contains)) List.SelectedItems.Add(i);
@@ -109,7 +110,7 @@ sealed partial class ZoneWindow : Window
         var path = _s.PathOf(_z); bool deep = path != _z.Folder, tabbed = _tabs.Count > 1; int inbox = _tabs.Find(t => t.IsInbox) is { } i ? _s.CountOf(i) : 0;
         var head = string.Join("|", _tabs.Select(t => $"{t.Id}{t.Title}{t.Tint}{t == _z}")) + path + inbox + _z.Tint + FindResource("WindowColor"); if (head == _head && _headOf == _s.Config) return; // une annulation remplace toutes les zones : les onglets garderaient les anciennes
         _head = head; _headOf = _s.Config; Back.Visibility = deep ? Visibility.Visible : Visibility.Collapsed; TitleText.Visibility = tabbed || deep ? Visibility.Collapsed : Visibility.Visible;
-        KindGlyph.Visibility = _z.IsFeed && !deep ? Visibility.Visible : Visibility.Collapsed; KindGlyph.Text = (string)FindResource(_z.Query != null ? "Glyph.SmartZone" : "Glyph.FolderZone"); TitleText.ToolTip = path ?? _z.Query?.Folder;
+        KindGlyph.Visibility = _z.IsFeed && !deep ? Visibility.Visible : Visibility.Collapsed; KindGlyph.Text = _z.Basket != null ? BasketGlyph : (string)FindResource(_z.Query != null ? "Glyph.SmartZone" : "Glyph.FolderZone"); TitleText.ToolTip = path ?? _z.Query?.Folder;
         Crumbs.Children.Clear(); Crumbs.Visibility = deep && !tabbed ? Visibility.Visible : Visibility.Collapsed; TabBar.Children.Clear(); TabBar.ColumnDefinitions.Clear(); TabBar.Visibility = tabbed ? Visibility.Visible : Visibility.Collapsed;
         if (tabbed)
             foreach (var t in _tabs)
@@ -297,9 +298,29 @@ sealed partial class ZoneWindow : Window
         bool rolled = _z.Collapsed; _peek = false; _s.Modify(L.T(rolled ? "DoUnroll" : "DoRoll", _z.Title), () => { _z.Collapsed = !rolled; _s.Config.Share(_z); });
         if (!rolled) { _pointer.Stop(); _since = Environment.TickCount64 + 700; } // ne pas rouvrir aussitôt sous le pointeur
     }
+    static MenuItem Item(string text, Action a, bool on = true, string key = "", bool check = false) { var i = new MenuItem { Header = text, IsEnabled = on, InputGestureText = key, IsChecked = check }; i.Click += (_, _) => a(); return i; }
+
+    // Panier : tout sortir en un geste, en tirant le bouton ou par son menu.
+    IEnumerable<MenuItem> TakeMenu()
+    {
+        async void To(bool copy) { if (Session.AskFolder(_s.DesktopFolder) is { } dir) await _s.Put(_all.Select(i => i.Key).ToList(), dir, Path.GetFileName(dir) is { Length: > 0 } n ? n : dir, copy, Handle, _z); }
+        bool any = _all.Count > 0; return [Item(L.T("BasketCopyTo"), () => To(true), any), Item(L.T("BasketMoveTo"), () => To(false), any), Item(L.T("BasketEmptyAll"), () => _s.Release(null, _z), _z.Basket!.Count > 0)];
+    }
+    void TakeClick(object s, RoutedEventArgs e) { var m = new ContextMenu { PlacementTarget = Take, Placement = System.Windows.Controls.Primitives.PlacementMode.Top }; foreach (var i in TakeMenu()) m.Items.Add(i); _busy = true; m.Closed += (_, _) => _busy = false; m.IsOpen = true; }
+    void TakeDown(object s, MouseButtonEventArgs e) => _press = e.GetPosition(List);
+    void TakeMove(object s, MouseEventArgs e)
+    {
+        var d = e.GetPosition(List) - _press; if (!Take.IsPressed && !Take.IsMouseCaptured || e.LeftButton != MouseButtonState.Pressed || (Math.Abs(d.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(d.Y) < SystemParameters.MinimumVerticalDragDistance)) return;
+        Take.ReleaseMouseCapture(); Send(_all);
+    }
+    /// <summary>Glisser vers une zone, l'Explorateur ou un autre logiciel.</summary>
+    void Send(List<ItemVm> items)
+    {
+        _busy = true; _s.Source = _z;
+        try { DragDrop.DoDragDrop(List, Session.Data(items), DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link); if (_z.Basket != null) _s.Leaving(items.Select(i => i.Key), _z); } finally { _busy = false; _s.Source = null; }
+    }
     void ZoneMenu(Point px)
     {
-        MenuItem Item(string text, Action a, bool on = true, string key = "", bool check = false) { var i = new MenuItem { Header = text, IsEnabled = on, InputGestureText = key, IsChecked = check }; i.Click += (_, _) => a(); return i; }
         MenuItem Sub(string text, IEnumerable<MenuItem> items) { var i = new MenuItem { Header = text }; foreach (var x in items) i.Items.Add(x); i.IsEnabled = i.Items.Count > 0; return i; }
         void Look(Action a) => _s.Modify(L.T("DoLook", _z.Title), a);
         var m = new ContextMenu { PlacementTarget = this, Placement = System.Windows.Controls.Primitives.PlacementMode.AbsolutePoint, HorizontalOffset = px.X / _m.Scale, VerticalOffset = px.Y / _m.Scale };
@@ -308,7 +329,7 @@ sealed partial class ZoneWindow : Window
         var hide = Item(L.T("ZonePrivate"), () => { bool on = !_z.Private; _s.Modify(L.T("DoPrivate", _z.Title), () => _z.Private = on); if (on) Say(L.T(_guarded ? "PrivateHint" : "PrivateFailed"), px, false); }, check: _z.Private); hide.ToolTip = L.T("PrivateHint"); m.Items.Add(hide);
         m.Items.Add(new Separator());
         m.Items.Add(Sub(L.T("MenuView"), new[] { (View.Icons, "ViewIcons"), (View.List, "ViewList"), (View.Details, "ViewDetails") }.Select(v => Item(L.T(v.Item2), () => Look(() => _z.View = v.Item1), check: _z.View == v.Item1))));
-        m.Items.Add(Sub(L.T("MenuSort"), new[] { (Sort.Auto, "ByHand"), (Sort.Name, "ByName"), (Sort.Date, "ByDate"), (Sort.Size, "BySize") }.Where(o => o.Item1 != Sort.Auto || !_z.IsFeed).Select(o => Item(L.T(o.Item2), () => SortBy(o.Item1), check: _z.Order == o.Item1))));
+        m.Items.Add(Sub(L.T("MenuSort"), new[] { (Sort.Auto, "ByHand"), (Sort.Name, "ByName"), (Sort.Date, "ByDate"), (Sort.Size, "BySize") }.Where(o => o.Item1 != Sort.Auto || !_z.IsFeed || _z.Basket != null).Select(o => Item(L.T(o.Item2), () => SortBy(o.Item1), check: _z.Order == o.Item1))));
         var tints = new[] { (null, "TintNone"), ("Graphite", "TintGraphite"), ("Indigo", "TintIndigo"), ("Teal", "TintTeal"), ("SlateBlue", "TintSlateBlue"), ("Emerald", "TintEmerald"), ("Amber", "TintAmber"), ("Plum", "TintPlum"), ("Terracotta", "TintTerracotta") }.Select(t =>
         {
             var i = Item(L.T(t.Item2), () => Look(() => _z.Tint = t.Item1), check: _z.Tint == t.Item1); if (TryFindResource($"ZoneTint.{(((Color)FindResource("WindowColor")).R < 128 ? "Dark" : "Light")}.{t.Item1}") is Color c) i.Icon = new System.Windows.Shapes.Rectangle { Width = 12, Height = 12, RadiusX = 3, RadiusY = 3, Fill = new SolidColorBrush(c) }; return i;
@@ -319,6 +340,7 @@ sealed partial class ZoneWindow : Window
         m.Items.Add(Sub(L.T("MenuMerge"), _s.Config.Fronts().Where(z => !_tabs.Contains(z)).Select(z => Item(z.Title, () => _s.Merge(_z, z)))));
         if (_tabs.Count > 1) m.Items.Add(Item(L.T("MenuSplit"), () => _s.Split(_z, null)));
         if (_z.Folder != null) { m.Items.Add(Item(L.T("MenuExplore"), () => Files.Open(_s.PathOf(_z)!))); m.Items.Add(Item(L.T("MenuFolder"), () => { if (Session.AskFolder(_z.Folder) is { } d) _s.Modify(L.T("DoFolder", _z.Title), () => _z.Folder = d); })); }
+        else if (_z.Basket != null) foreach (var i in TakeMenu()) m.Items.Add(i);
         else if (_z.Query != null) m.Items.Add(Item(L.T("MenuQuery"), () => _s.EditQuery(_z)));
         else m.Items.Add(Item(L.T("MenuRule"), () => _s.OpenRules(_z)));
         m.Items.Add(new Separator());
@@ -370,7 +392,7 @@ sealed partial class ZoneWindow : Window
         switch (e.Key)
         {
             case Key.Z: e.Handled = true; _s.Undo(); break;
-            case Key.C or Key.X when List.SelectedItems.Count > 0: e.Handled = true; _s.Copy(Selected, e.Key == Key.X); break;
+            case Key.C or Key.X when List.SelectedItems.Count > 0: e.Handled = true; _s.Copy(Selected, e.Key == Key.X); if (e.Key == Key.X && _z.Basket != null) _s.Leaving(Selected.Select(i => i.Key), _z); break;
             case Key.F: e.Handled = true; StartFilter(""); break;
             case Key.V: e.Handled = true; await _s.Paste(_z, Handle); break;
         }
@@ -382,6 +404,7 @@ sealed partial class ZoneWindow : Window
         {
             case Key.Enter: e.Handled = true; _s.Open(Selected, _z); break;
             case Key.F2: e.Handled = true; EditItem((ItemVm)List.SelectedItem); break;
+            case Key.Delete when _z.Basket != null: e.Handled = true; _s.Release(Selected.Select(i => i.Key).ToList(), _z); break;
             case Key.Delete: e.Handled = true; await _s.Recycle(Selected.Select(i => i.Key), Handle); break;
         }
     }
@@ -412,10 +435,10 @@ sealed partial class ZoneWindow : Window
         // WPF compte 1, 2, 3 puis repart à 1 : ouvrir vite deux dossiers imbriqués, l'un sous l'autre, manquerait le second.
         bool twice = _clicked == vm && e.Timestamp - _clickedAt < Native.GetDoubleClickTime(); _clicked = twice ? null : vm; _clickedAt = e.Timestamp;
         if (twice) { e.Handled = true; _s.Open([vm], _z); return; }
-        _press = e.GetPosition(List); _pressed = vm; _pressedSelected = List.SelectedItems.Contains(vm) && List.SelectedItems.Count > 1 && Keyboard.Modifiers == 0;
-        if (_pressedSelected) { e.Handled = true; Activate(); } // garde la sélection multiple tant qu'on ne sait pas si c'est un glisser
+        _press = e.GetPosition(List); _pressed = vm; _pressedSelected = List.SelectedItems.Contains(vm) && (Keyboard.Modifiers == ModifierKeys.Control || (Keyboard.Modifiers == 0 && List.SelectedItems.Count > 1));
+        if (_pressedSelected) { e.Handled = true; Activate(); Body.CaptureMouse(); } // garde la sélection tant qu'on ne sait pas si c'est un glisser : Ctrl la copie, ou retire cet élément au relâchement
     }
-    void ReleaseItem(object s, MouseButtonEventArgs e) { if (_pressedSelected && _pressed is { } vm) { List.UnselectAll(); List.SelectedItem = vm; } Let(); }
+    void ReleaseItem(object s, MouseButtonEventArgs e) { if (_pressedSelected && _pressed is { } vm) { if (Keyboard.Modifiers == ModifierKeys.Control) List.SelectedItems.Remove(vm); else { List.UnselectAll(); List.SelectedItem = vm; } } Let(); }
     void Let() { _pressed = null; _pressedSelected = false; _corner = null; Frame.Visibility = Visibility.Collapsed; if (Body.IsMouseCaptured) Body.ReleaseMouseCapture(); }
     ScrollViewer Scroller => (ScrollViewer)VisualTreeHelper.GetChild(List, 0);
     /// <summary>Sélection au rectangle, depuis un endroit vide. Le coin de départ suit le contenu qui défile.</summary>
@@ -440,8 +463,7 @@ sealed partial class ZoneWindow : Window
         if (_corner != null) { Stretch(false); return; }
         if (_pressed is null || e.LeftButton != MouseButtonState.Pressed || List.SelectedItems.Count == 0) return;
         var d = e.GetPosition(List) - _press; if (Math.Abs(d.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(d.Y) < SystemParameters.MinimumVerticalDragDistance) return;
-        var items = Selected; Let(); _busy = true;
-        try { DragDrop.DoDragDrop(List, Session.Data(items), DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link); } finally { _busy = false; }
+        var items = Selected; Let(); Send(items);
     }
     async void ListMenu(object s, ContextMenuEventArgs e)
     {
@@ -450,17 +472,20 @@ sealed partial class ZoneWindow : Window
         if (vm is null) { ZoneMenu(mouse ? PlacementOf(Native.Cursor()) : List.PointToScreen(new(20, 20))); return; }
         if (!List.SelectedItems.Contains(vm)) { List.UnselectAll(); List.SelectedItem = vm; }
         var at = mouse ? PlacementOf(Native.Cursor()) : ((FrameworkElement)List.ItemContainerGenerator.ContainerFromItem(vm)).PointToScreen(new(44, 44)); var chosen = Selected;
-        _busy = true; string verb; try { verb = await _s.ItemMenu(chosen, at); } finally { _busy = false; }
-        if (verb == "extra0") { var (text, rule) = _s.Why(vm.Item, _z); Say(text, at, false, rule is null ? [] : [(L.T("WhySee"), () => _s.ShowRule(rule))]); }
-        else if (verb == "extra1") _s.ShowFolder(vm.Key); else if (verb == "rename") EditItem(vm); else if (verb == "delete") await _s.Recycle(chosen.Select(i => i.Key), Handle);
+        _busy = true; string verb; try { verb = await _s.ItemMenu(chosen, at, _z.Basket != null); } finally { _busy = false; }
+        if (verb == "why") { var (text, rule) = _s.Why(vm.Item, _z); Say(text, at, false, rule is null ? [] : [(L.T("WhySee"), () => _s.ShowRule(rule))]); }
+        else if (verb == "zone") _s.ShowFolder(vm.Key); else if (verb == "out") _s.Release(chosen.Select(i => i.Key).ToList(), _z); else if (verb == "rename") EditItem(vm); else if (verb == "delete") await _s.Recycle(chosen.Select(i => i.Key), Handle);
     }
 
     // ---- Glisser-déposer entrant ----
 
     (string[] Keys, bool Own, bool Copy)? Incoming(DragEventArgs e)
     {
-        bool ctrl = (e.KeyStates & DragDropKeyStates.ControlKey) != 0, shift = (e.KeyStates & DragDropKeyStates.ShiftKey) != 0;
+        bool ctrl = (e.KeyStates & DragDropKeyStates.ControlKey) != 0, shift = (e.KeyStates & DragDropKeyStates.ShiftKey) != 0; long now = Environment.TickCount64;
+        if (ctrl) _ctrlUp = long.MaxValue; else if (_ctrlUp == long.MaxValue) _ctrlUp = now;
+        ctrl |= now - _ctrlUp < 100; // si l'interface était occupée au lâcher, Windows ne lit Ctrl qu'ensuite, déjà relevé : la copie annoncée deviendrait un déplacement
         if (_z.Query != null) return null; // une recherche ne reçoit rien
+        if (_z.Basket != null) return (e.AllowedEffects & DragDropEffects.Link) != 0 && e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } refs ? (refs, false, false) : null; // sans lien permis, le fichier est temporaire : sorti d'une archive, par exemple
         if (_into is null && _z.Folder is null && !ctrl && e.Data.GetData(Session.KeysFormat) is string[] own && own.All(_s.OnDesktop)) return (own, true, false);
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] { Length: > 0 } files) return null;
         if (_into == Session.Bin) return (e.AllowedEffects & DragDropEffects.Move) != 0 ? (files, false, false) : null;
@@ -470,7 +495,7 @@ sealed partial class ZoneWindow : Window
     /// <summary>Repère le dossier ou la Corbeille sous un glisser. Dans une zone classique, les bords de la cellule servent encore à ranger à côté.</summary>
     void HoverItem(DragEventArgs? e)
     {
-        var cell = e is null || _z.Query != null ? null : Around<ListBoxItem>(List.InputHitTest(e.GetPosition(List)));
+        var cell = e is null || _z.Query != null || _z.Basket != null ? null : Around<ListBoxItem>(List.InputHitTest(e.GetPosition(List)));
         if (cell != null && !_z.IsFeed) { var p = e!.GetPosition(cell); double at = _z.View == View.Icons ? p.X / cell.ActualWidth : p.Y / cell.ActualHeight; if (at is < 0.2 or > 0.8) cell = null; }
         var vm = cell?.DataContext as ItemVm; if (vm == _over) return;
         if (_over != null) _over.Over = false; _over = vm; _into = vm != null && e!.Data.GetData(DataFormats.FileDrop) is string[] files && !files.Contains(vm.Key, StringComparer.OrdinalIgnoreCase) ? Session.Inside(vm.Item) : null; if (_into != null) vm!.Over = true;
@@ -478,7 +503,7 @@ sealed partial class ZoneWindow : Window
     protected override void OnDragOver(DragEventArgs e)
     {
         base.OnDragOver(e); e.Handled = true; HoverTab(e); HoverItem(e); if (Incoming(e) is not { } i) { e.Effects = DragDropEffects.None; return; }
-        e.Effects = i.Copy ? DragDropEffects.Copy : DragDropEffects.Move; DropMark.Visibility = _into is null ? Visibility.Visible : Visibility.Collapsed; if (Collapsed) Peek(true); Watch();
+        e.Effects = _z.Basket != null ? DragDropEffects.Link : i.Copy ? DragDropEffects.Copy : DragDropEffects.Move; DropMark.Visibility = _into is null ? Visibility.Visible : Visibility.Collapsed; if (Collapsed) Peek(true); Watch();
     }
     /// <summary>Rester sur un onglet pendant un glisser l'ouvre.</summary>
     void HoverTab(DragEventArgs e)
@@ -489,16 +514,16 @@ sealed partial class ZoneWindow : Window
     protected override void OnDragLeave(DragEventArgs e) { base.OnDragLeave(e); DropMark.Visibility = Visibility.Collapsed; HoverItem(null); }
     protected override void OnDrop(DragEventArgs e)
     {
-        base.OnDrop(e); e.Handled = true; DropMark.Visibility = Visibility.Collapsed; HoverItem(e); var (into, name, todo) = (_into, _over?.Name, Incoming(e)); HoverItem(null); if (todo is not { } i) { e.Effects = DragDropEffects.None; return; }
-        int at = IndexAt(e.GetPosition(List)); e.Effects = i.Copy ? DragDropEffects.Copy : DragDropEffects.None; // « Move » demanderait à la source d'effacer le fichier qu'Enclave déplace déjà
-        Dispatcher.BeginInvoke(async () => { if (into != null) await _s.Put(i.Keys, into, name!, i.Copy, Handle); else if (i.Own) _s.Assign(i.Keys, _z, at); else await _s.Bring(i.Keys, _z, at, i.Copy, Handle); }); // après la fin du glisser : la source n'attend pas la copie
+        base.OnDrop(e); e.Handled = true; DropMark.Visibility = Visibility.Collapsed; HoverItem(e); var (into, name, todo) = (_into, _over?.Name, Incoming(e)); HoverItem(null); _ctrlUp = 0; if (todo is not { } i) { e.Effects = DragDropEffects.None; return; }
+        int at = IndexAt(e.GetPosition(List)); var from = _s.Source; e.Effects = _z.Basket != null ? DragDropEffects.Link : i.Copy ? DragDropEffects.Copy : DragDropEffects.None; // « Move » demanderait à la source d'effacer le fichier qu'Enclave déplace déjà
+        Dispatcher.BeginInvoke(async () => { if (into != null) await _s.Put(i.Keys, into, name!, i.Copy, Handle, from); else if (i.Own) _s.Assign(i.Keys, _z, at, from); else await _s.Bring(i.Keys, _z, at, i.Copy, Handle, from); }); // après la fin du glisser : la source n'attend pas la copie
     }
     /// <summary>Place dans la liste enregistrée, d'après l'élément affiché sous le pointeur.</summary>
     int IndexAt(Point p)
     {
         foreach (var vm in _items)
             if (List.ItemContainerGenerator.ContainerFromItem(vm) is FrameworkElement f && f.TransformToAncestor(List).TransformBounds(new Rect(f.RenderSize)) is var r && (p.Y < r.Top || (_z.View == View.Icons ? p.Y < r.Bottom && p.X < r.Left + r.Width / 2 : p.Y < r.Top + r.Height / 2)))
-                return _z.Items.FindIndex(k => string.Equals(k, vm.Key, StringComparison.OrdinalIgnoreCase)) is >= 0 and var n ? n : int.MaxValue;
+                return (_z.Basket ?? _z.Items).FindIndex(k => string.Equals(k, vm.Key, StringComparison.OrdinalIgnoreCase)) is >= 0 and var n ? n : int.MaxValue;
         return int.MaxValue;
     }
 }

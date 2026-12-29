@@ -13,7 +13,7 @@ sealed partial class SettingsWindow : Window
     public SettingsWindow(Session s)
     {
         _s = s; InitializeComponent(); Theme.Frame(this); var c = s.Config.Settings;
-        (c.Theme switch { ThemeChoice.Dark => Dark, ThemeChoice.Light => Light, _ => Auto }).IsChecked = true; Hover.IsChecked = c.OpenOnHover; Snap.IsChecked = c.Snap;
+        (c.Theme switch { ThemeChoice.Dark => Dark, ThemeChoice.Light => Light, _ => Auto }).IsChecked = true; Hover.IsChecked = c.OpenOnHover; Snap.IsChecked = c.Snap; Dialogs.IsChecked = c.Dialogs;
         using var k = Registry.CurrentUser.OpenSubKey(RunKey); AutoStart.IsChecked = k?.GetValue("Enclave") is string; PeekKey.Text = L.Keys(c.Peek); _ready = true;
         s.Reloaded += Refresh; Closing += (_, _) => Keyboard.ClearFocus(); Closed += (_, _) => { s.Reloaded -= Refresh; _scan?.Cancel(); }; Refresh(); // quitter un champ le valide
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control && e.OriginalSource is not TextBox { IsReadOnly: false }) { e.Handled = true; s.Undo(); } };
@@ -21,7 +21,7 @@ sealed partial class SettingsWindow : Window
     void Changed(object s, RoutedEventArgs e)
     {
         if (!_ready) return;
-        var c = _s.Config.Settings; c.Theme = Dark.IsChecked == true ? ThemeChoice.Dark : Light.IsChecked == true ? ThemeChoice.Light : ThemeChoice.Auto; c.OpenOnHover = Hover.IsChecked == true; c.Snap = Snap.IsChecked == true; _s.SettingsChanged();
+        var c = _s.Config.Settings; c.Theme = Dark.IsChecked == true ? ThemeChoice.Dark : Light.IsChecked == true ? ThemeChoice.Light : ThemeChoice.Auto; c.OpenOnHover = Hover.IsChecked == true; c.Snap = Snap.IsChecked == true; c.Dialogs = Dialogs.IsChecked == true; _s.SettingsChanged();
     }
     void AutoStartClick(object s, RoutedEventArgs e)
     {

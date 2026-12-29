@@ -8,7 +8,7 @@ Chaque phase se termine par une vérification et un accord avant la suivante. Pa
 | **1. Socle** | Zones, fichiers, enroulement, masquage, annulation, disposition garantie, premier lancement (F1 à F8) | Terminée, voir [PLAN](PLAN.md) |
 | **2. Parité** | Zones-dossier, onglets, Peek et recherche, règles, zones intelligentes, apparence (F9 à F13) | Terminée, voir [PLAN](PLAN.md) |
 | **3. Signature** | Règles transparentes et apprises, contextes, zones discrètes, ménage, historique visuel (F14 à F18) | Terminée, voir [PLAN](PLAN.md) |
-| **4. Ailleurs que sur le bureau** | Boîtes Ouvrir/Enregistrer qui vont au dossier d'une zone, zone panier (F19 et F20) | En cours |
+| **4. Ailleurs que sur le bureau** | Boîtes Ouvrir/Enregistrer qui vont au dossier d'une zone, zone panier (F19 et F20) | Terminée, voir [PLAN](PLAN.md) |
 | **Publication** | Signature du programme, installeur, licence, page de présentation | Seulement si tu décides de publier |
 
 **Passage d'une phase à l'autre :** toutes les exigences déjà applicables du [PRD](PRD.md) sont mesurées, et aucun défaut connu ne peut faire perdre un fichier ou une disposition.

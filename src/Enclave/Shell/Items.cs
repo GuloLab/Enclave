@@ -26,11 +26,14 @@ sealed class Reader : IDisposable
     /// <summary>Dossiers lus. Le premier reçoit les nouveaux fichiers.</summary>
     public IReadOnlyList<string> Folders { get; }
 
+    /// <summary>Chemins à lire à la place d'un dossier : le contenu d'un panier.</summary>
+    public IReadOnlyList<string>? Paths { get; set; }
+
     /// <param name="root">Dossier à lire ; nul pour le vrai bureau.</param>
-    public Reader(string? root, Query? query = null)
+    public Reader(string? root, Query? query = null, IReadOnlyList<string>? paths = null)
     {
-        _root = query?.Folder ?? root; _query = query;
-        Folders = _root != null ? [_root] : [Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory)];
+        Paths = paths; _root = paths != null ? "" : query?.Folder ?? root; _query = query;
+        Folders = paths != null ? [] : _root != null ? [_root] : [Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory)];
         _delay = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(300) }; _delay.Tick += (_, _) => { _delay.Stop(); if (_dirty) { _dirty = false; Refresh(); } };
         _slow = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(3) }; _slow.Tick += (_, _) => { _slow.Stop(); foreach (var k in _touched) Touched?.Invoke(k); _touched.Clear(); Soon(); }; // un fichier en cours d'écriture change d'aperçu, de date et de taille
         _late = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(10) }; _late.Tick += (_, _) => { _late.Stop(); Refresh(); };
@@ -57,7 +60,7 @@ sealed class Reader : IDisposable
     public void Refresh() => _thread.Queue.BeginInvoke(() =>
     {
         long start = Environment.TickCount64; List<Item>? items = null; int seen = 0;
-        try { Watch(); items = _query != null ? Find(_query) : _root != null ? ReadFolder(_root) : ReadDesktop(out seen); } catch (Exception e) when (e is COMException or InvalidCastException or IOException or UnauthorizedAccessException or ArgumentException) { }
+        try { Watch(); items = Paths is { } paths ? Gather(paths) : _query != null ? Find(_query) : _root != null ? ReadFolder(_root) : ReadDesktop(out seen); } catch (Exception e) when (e is COMException or InvalidCastException or IOException or UnauthorizedAccessException or ArgumentException) { }
         // Une vue vide du bureau n'est crue qu'après trois lectures : l'Explorateur annonce 0 élément pendant qu'il se redessine.
         if (_root is null && (items is null || (seen == 0 && _known > 0 && ++_empty < 3))) { Thread.Sleep(300); Soon(); return; }
         _empty = 0; _known = seen; bool alone = _root != null && _watch.Count == 0; long spent = Environment.TickCount64 - start;
@@ -96,8 +99,24 @@ sealed class Reader : IDisposable
         if (!Directory.Exists(q.Folder)) return null;
         var now = DateTime.Now; bool folders = !q.Deep || q.If.Kind == Kind.Folders;
         var all = new System.IO.Enumeration.FileSystemEnumerable<Item>(q.Folder, (ref System.IO.Enumeration.FileSystemEntry e) => new(e.ToFullPath(), e.FileName.ToString(), e.IsDirectory, Modified: e.LastWriteTimeUtc.LocalDateTime, Size: e.IsDirectory ? 0 : e.Length), new() { IgnoreInaccessible = true, RecurseSubdirectories = q.Deep, MaxRecursionDepth = 12 });
-        return all.Where(i => (folders || !i.Folder) && q.If.Matches(i, now)).OrderByDescending(i => i.Modified).Take(1000).Select(i => { try { return Describe(Clsid.Item(i.Key)); } catch (Exception e) when (e is COMException or IOException or ArgumentException) { return null; } }).OfType<Item>().ToList(); // disparu entre-temps
+        return all.Where(i => (folders || !i.Folder) && q.If.Matches(i, now)).OrderByDescending(i => i.Modified).Take(1000).Select(i => Known(i.Key)).OfType<Item>().ToList();
     }
+    readonly Dictionary<string, (DateTime Date, Item Item)> _described = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Lit le contenu d'un panier. Relu toutes les 10 s : seul ce qui a changé est décrit à nouveau, et un serveur absent n'est attendu qu'une fois.</summary>
+    List<Item> Gather(IReadOnlyList<string> paths)
+    {
+        var l = new List<Item>(); var dead = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in paths)
+        {
+            var root = Path.GetPathRoot(p) ?? ""; if (dead.Contains(root)) continue;
+            if (!Path.Exists(p)) { if (!Directory.Exists(root)) dead.Add(root); continue; }
+            var date = File.GetLastWriteTimeUtc(p); if (!_described.TryGetValue(p, out var d) || d.Date != date) { if (Known(p) is not { } i) continue; _described[p] = d = (date, i); }
+            l.Add(d.Item);
+        }
+        return l;
+    }
+    /// <returns>Nul si le fichier a disparu.</returns>
+    Item? Known(string path) { try { return Describe(Clsid.Item(path)); } catch (Exception e) when (e is COMException or IOException or ArgumentException or UnauthorizedAccessException) { return null; } }
     /// <param name="hide">Dit si l'Explorateur cache un fichier qui a ces attributs.</param>
     Item? Describe(IShellItem s, Func<FileAttributes, bool>? hide = null)
     {

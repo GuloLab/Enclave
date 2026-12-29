@@ -87,7 +87,7 @@
         <Border x:Name="B" Background="{DynamicResource SubtleBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="14,6"><ContentPresenter/></Border>
         <ControlTemplate.Triggers>
           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource SubtleHoverBrush}"/></Trigger>
-          <Trigger Property="IsChecked" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource NavSelectedBrush}"/><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/></Trigger>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource NavSelectedBrush}"/><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/><Setter Property="Foreground" Value="{DynamicResource SelectedTextBrush}"/></Trigger>
         </ControlTemplate.Triggers>
       </ControlTemplate>
     </Setter.Value></Setter>
@@ -98,7 +98,7 @@
         <Border x:Name="B" CornerRadius="4" Height="36" Margin="8,2" Background="Transparent"><DockPanel><Border x:Name="A" Width="3" Height="16" CornerRadius="2"/><ContentPresenter Margin="12,0" VerticalAlignment="Center"/></DockPanel></Border>
         <ControlTemplate.Triggers>
           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource NavHoverBrush}"/></Trigger>
-          <Trigger Property="IsChecked" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource NavSelectedBrush}"/><Setter TargetName="A" Property="Background" Value="{DynamicResource AccentTextBrush}"/></Trigger>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource NavSelectedBrush}"/><Setter TargetName="A" Property="Background" Value="{DynamicResource AccentTextBrush}"/><Setter Property="Foreground" Value="{DynamicResource SelectedTextBrush}"/></Trigger>
         </ControlTemplate.Triggers>
       </ControlTemplate>
     </Setter.Value></Setter>
@@ -117,7 +117,7 @@
         <Grid>
           <Border x:Name="B" CornerRadius="4" Padding="12,6" Background="Transparent"><DockPanel>
             <TextBlock x:Name="Mark" DockPanel.Dock="Right" FontFamily="{StaticResource Font.Icons}" FontSize="11" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="24,0,0,0" Visibility="Collapsed"/>
-            <TextBlock DockPanel.Dock="Right" Text="{TemplateBinding InputGestureText}" Foreground="{DynamicResource MutedBrush}" Margin="24,0,0,0"/>
+            <TextBlock x:Name="Keys" DockPanel.Dock="Right" Text="{TemplateBinding InputGestureText}" Foreground="{DynamicResource MutedBrush}" Margin="24,0,0,0"/>
             <ContentPresenter Content="{TemplateBinding Icon}" Margin="0,0,8,0" VerticalAlignment="Center" x:Name="I"/><ContentPresenter ContentSource="Header" RecognizesAccessKey="False"/></DockPanel></Border>
           <Popup x:Name="PART_Popup" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" Placement="Right" HorizontalOffset="2" VerticalOffset="-5" Focusable="False">
             <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Padding="4" MinWidth="180"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></Border></Popup>
@@ -126,7 +126,7 @@
           <Trigger Property="Icon" Value="{x:Null}"><Setter TargetName="I" Property="Visibility" Value="Collapsed"/></Trigger>
           <Trigger Property="HasItems" Value="True"><Setter TargetName="Mark" Property="Text" Value="&#xE76C;"/><Setter TargetName="Mark" Property="Visibility" Value="Visible"/></Trigger>
           <Trigger Property="IsChecked" Value="True"><Setter TargetName="Mark" Property="Text" Value="&#xE73E;"/><Setter TargetName="Mark" Property="Visibility" Value="Visible"/></Trigger>
-          <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource NavSelectedBrush}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource DisabledBrush}"/></Trigger>
+          <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource NavSelectedBrush}"/><Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource SelectedTextBrush}"/><Setter TargetName="Keys" Property="Foreground" Value="{DynamicResource SelectedTextBrush}"/><Setter Property="Foreground" Value="{DynamicResource SelectedTextBrush}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource DisabledBrush}"/></Trigger>
         </ControlTemplate.Triggers>
       </ControlTemplate>
     </Setter.Value></Setter>
@@ -167,7 +167,7 @@
   <ItemsPanelTemplate x:Key="Panel.List"><VirtualizingStackPanel/></ItemsPanelTemplate>
   <ItemsPanelTemplate x:Key="Panel.Details"><VirtualizingStackPanel/></ItemsPanelTemplate>
   <Style x:Key="Cell.Icons" TargetType="ListBoxItem">
-    <Setter Property="Width" Value="{StaticResource Size.ZoneGridCellWidth}"/><Setter Property="Height" Value="{StaticResource Size.ZoneGridCellHeight}"/><Setter Property="AutomationProperties.Name" Value="{Binding Name}"/><Setter Property="ToolTip" Value="{Binding Name}"/><Setter Property="ToolTipService.InitialShowDelay" Value="900"/>
+    <Setter Property="Width" Value="{StaticResource Size.ZoneGridCellWidth}"/><Setter Property="Height" Value="{StaticResource Size.ZoneGridCellHeight}"/><Setter Property="AutomationProperties.Name" Value="{Binding Name}"/><Setter Property="AutomationProperties.HelpText" Value="{Binding Tip}"/><Setter Property="ToolTip" Value="{Binding Tip}"/><Setter Property="ToolTipService.InitialShowDelay" Value="900"/>
     <Setter Property="FocusVisualStyle"><Setter.Value><Style><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Border Margin="2" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource ZoneActiveBorderBrush}"/></ControlTemplate></Setter.Value></Setter></Style></Setter.Value></Setter>
     <Setter Property="Template"><Setter.Value>
       <ControlTemplate TargetType="ListBoxItem">
@@ -184,7 +184,7 @@
   <Style x:Key="Cell.List" TargetType="ListBoxItem" BasedOn="{StaticResource Cell.Icons}"><Setter Property="Width" Value="Auto"/><Setter Property="Height" Value="28"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
   <Style x:Key="Cell.Details" TargetType="ListBoxItem" BasedOn="{StaticResource Cell.List}"/>
   <!-- Vignette d'une disposition passée. Sans infobulle : elle serait visible dans les captures, et le nom peut citer une zone discrète -->
-  <Style x:Key="Cell.Film" TargetType="ListBoxItem" BasedOn="{StaticResource Cell.Icons}"><Setter Property="Width" Value="Auto"/><Setter Property="Height" Value="Auto"/><Setter Property="AutomationProperties.Name" Value="{Binding Full}"/><Setter Property="ToolTip" Value="{x:Null}"/></Style>
+  <Style x:Key="Cell.Film" TargetType="ListBoxItem" BasedOn="{StaticResource Cell.Icons}"><Setter Property="Width" Value="Auto"/><Setter Property="Height" Value="Auto"/><Setter Property="AutomationProperties.Name" Value="{Binding Full}"/><Setter Property="AutomationProperties.HelpText" Value=""/><Setter Property="ToolTip" Value="{x:Null}"/></Style>
   <!-- Champ de renommage, créé seulement pendant un renommage : un champ de texte pèse plus que tout le reste de la cellule -->
   <DataTemplate x:Key="RenameField"><TextBox Text="{Binding Name, Mode=OneWay}" Height="22" FontSize="12" Padding="1,0" ui:ZoneWindow.IsItemEditor="True"/></DataTemplate>
   <Style x:Key="Rename" TargetType="ContentControl"><Setter Property="Focusable" Value="False"/>

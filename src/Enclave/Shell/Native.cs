@@ -35,6 +35,12 @@ static class Native
     [DllImport("user32")] public static extern bool IsWindow(IntPtr h);
     [DllImport("user32")] public static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32")] public static extern bool GetClientRect(IntPtr h, out RECT r);
+    [DllImport("user32")] public static extern IntPtr GetParent(IntPtr h);
+    [DllImport("user32")] public static extern int GetDlgCtrlID(IntPtr h);
+    [DllImport("user32", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint ms, out IntPtr r);
+    [DllImport("user32", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, StringBuilder l, uint f, uint ms, out IntPtr r);
+    [DllImport("user32", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint ms, out IntPtr r);
     [DllImport("user32")] public static extern IntPtr WindowFromPoint(POINT p);
     [DllImport("user32")] public static extern bool GetCursorPos(out POINT p);
     [DllImport("user32")] public static extern short GetAsyncKeyState(int k);
@@ -76,6 +82,7 @@ static class Native
     [DllImport("kernel32")] static extern bool CloseHandle(IntPtr h);
     [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr p, uint f, StringBuilder name, ref int size);
     [DllImport("dwmapi")] public static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int s);
+    [DllImport("dwmapi")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int s);
     [DllImport("gdi32")] public static extern bool DeleteObject(IntPtr h);
     [DllImport("ole32")] public static extern int OleFlushClipboard();
     [DllImport("shell32", CharSet = CharSet.Unicode)] public static extern bool Shell_NotifyIcon(uint msg, ref NOTIFYICONDATA d);
@@ -92,6 +99,12 @@ static class Native
     public static readonly IntPtr BOTTOM = 1, TOPMOST = -1, NOTOPMOST = -2;
 
     public static string Class(IntPtr h) { var s = new StringBuilder(128); GetClassName(h, s, 128); return s.ToString(); }
+    /// <summary>Envoie un message à une fenêtre d'un autre logiciel, sans l'attendre plus de 3 s.</summary>
+    /// <returns>Faux si elle ne répond pas.</returns>
+    public static bool Send(IntPtr h, uint m, IntPtr w, string l) => SendMessageTimeout(h, m, w, l, 2, 3000, out _) != 0;
+    public static bool Send(IntPtr h, uint m, IntPtr w, IntPtr l) => SendMessageTimeout(h, m, w, l, 2, 3000, out _) != 0;
+    /// <summary>Texte d'un champ d'un autre logiciel ; vide s'il ne répond pas.</summary>
+    public static string Text(IntPtr h) { var s = new StringBuilder(4096); return SendMessageTimeout(h, 13, s.Capacity, s, 2, 3000, out _) != 0 ? s.ToString() : ""; }
     public static bool Above(IntPtr a, IntPtr b) { for (var h = GetWindow(b, 3); h != 0; h = GetWindow(h, 3)) if (h == a) return true; return false; }
     public static uint Pid(IntPtr h) { GetWindowThreadProcessId(h, out var p); return p; }
     /// <summary>Retire une fenêtre des captures et des partages d'écran. Avant Windows 10 2004, elle y apparaît en noir.</summary>

@@ -112,6 +112,17 @@ Rien n'a été effacé. Enclave ne démarre pas pour ne rien écraser. Dossier :
   <data name="ByDate" xml:space="preserve"><value>Date de modification</value></data>
   <data name="BySize" xml:space="preserve"><value>Taille</value></data>
   <data name="MenuNewFolder" xml:space="preserve"><value>Créer une zone-dossier…</value></data>
+  <data name="MenuNewBasket" xml:space="preserve"><value>Créer un panier</value></data>
+  <data name="BasketTitle" xml:space="preserve"><value>Panier</value></data>
+  <data name="BasketHint" xml:space="preserve"><value>Glissez ici des fichiers de plusieurs dossiers. Ils restent où ils sont.</value></data>
+  <data name="BasketTake" xml:space="preserve"><value>Tout prendre ({0:N0})</value></data>
+  <data name="BasketTakeHint" xml:space="preserve"><value>Tirez ce bouton vers un dossier pour sortir tous les fichiers d'un coup, ou cliquez pour choisir le dossier.</value></data>
+  <data name="BasketLost" xml:space="preserve"><value>introuvables : {0:N0}</value></data>
+  <data name="BasketCopyTo" xml:space="preserve"><value>Tout copier vers…</value></data>
+  <data name="BasketMoveTo" xml:space="preserve"><value>Tout déplacer vers…</value></data>
+  <data name="BasketEmptyAll" xml:space="preserve"><value>Vider le panier</value></data>
+  <data name="BasketRemove" xml:space="preserve"><value>Retirer du panier</value></data>
+  <data name="WhyBasket" xml:space="preserve"><value>Vous l'avez mis dans ce panier. Le fichier est toujours dans {0}.</value></data>
   <data name="MenuNewSmart" xml:space="preserve"><value>Créer une zone intelligente</value></data>
   <data name="MenuView" xml:space="preserve"><value>Affichage</value></data>
   <data name="MenuSort" xml:space="preserve"><value>Trier par</value></data>
@@ -145,6 +156,12 @@ Rien n'a été effacé. Enclave ne démarre pas pour ne rien écraser. Dossier :
   <data name="PeekSettingHint" xml:space="preserve"><value>Amène les zones devant les applications, avec une recherche. Cliquez dans le champ puis tapez le raccourci ; Suppr le retire. Si le champ ne change pas, un autre logiciel utilise déjà ce raccourci.</value></data>
   <data name="PeekRefused" xml:space="preserve"><value>Raccourci refusé. Il faut Ctrl, Alt ou Win avec une lettre, un chiffre ou une touche F. Ctrl+Alt équivaut à AltGr et Win+Espace change de clavier.</value></data>
   <data name="PeekTaken" xml:space="preserve"><value>{0} est déjà utilisé par un autre logiciel. Choisissez un autre raccourci dans les réglages.</value></data>
+  <data name="DialogBar" xml:space="preserve"><value>Dossiers de vos zones</value></data>
+  <data name="DialogGo" xml:space="preserve"><value>Aller à {0}</value></data>
+  <data name="DialogKeys" xml:space="preserve"><value>Ce raccourci donne le clavier à cette barre. Flèches pour choisir, Entrée pour y aller, Échap pour revenir.</value></data>
+  <data name="DialogFailed" xml:space="preserve"><value>La boîte n'a pas pu ouvrir {0}. Le dossier est peut-être introuvable.</value></data>
+  <data name="DialogSetting" xml:space="preserve"><value>Montrer les dossiers de mes zones à côté des boîtes Ouvrir et Enregistrer</value></data>
+  <data name="DialogSettingHint" xml:space="preserve"><value>Un clic amène la boîte dans le dossier. Le nom du fichier ne change pas.</value></data>
   <data name="PeekNone" xml:space="preserve"><value>Aucun</value></data>
   <data name="PageRules" xml:space="preserve"><value>Règles</value></data>
   <data name="RulesText" xml:space="preserve"><value>Une règle choisit la zone des éléments que vous n'avez pas rangés vous-même. La première qui correspond gagne, et ce que vous placez à la main y reste toujours. Rien ne change avant « Appliquer », et aucun fichier n'est déplacé.</value></data>

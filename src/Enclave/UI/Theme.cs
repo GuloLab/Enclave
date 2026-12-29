@@ -67,6 +67,7 @@ static class Theme
         }
         foreach (Window w in Application.Current.Windows) Frame(w);
         app["IconTintBrush"] = Brushes.Transparent; app["IconTintShown"] = Visibility.Collapsed; // une zone teintée remplace ces deux valeurs chez elle
+        app["SelectedTextBrush"] = contrast ? SystemColors.HighlightTextBrush : app["TextBrush"]; // texte posé sur NavSelectedBrush
         app["ZoneLine"] = new Thickness(contrast ? 2 : 1);
     }
     /// <summary>Barre de titre de Windows assortie au thème.</summary>

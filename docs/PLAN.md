@@ -1,5 +1,22 @@
 # Plan de développement
 
+## Phase 4 : ailleurs que sur le bureau (F19 et F20 du [PRD](PRD.md)), terminée
+
+| Étape | Contenu | Preuve | État |
+|---|---|---|---|
+| 1 | Essai des boîtes de Windows : quelle voie change de dossier sans rien valider | VM : quatre sortes de boîtes, trois méthodes | Fait |
+| 2 | `Core` : panier, renommage suivi, fichiers partis | Tests automatisés | Fait |
+| 3 | Zone panier : rassembler, ranger, tout ressortir, annuler, fichiers perdus, 200 fichiers | VM : `phase4a`, disque comparé avant et après | Fait |
+| 4 | Barre des boîtes Ouvrir et Enregistrer, clavier compris | VM : `phase4b`, boîtes modernes, anciennes et celle d'Edge | Fait |
+| 5 | Tous les scénarios des phases 1 à 3 rejoués, mesures comprises | Tableau de résultats | Fait |
+
+### Choix de la phase 4
+- **La barre se montre seule, près de la boîte.** Une fonction qu'il faut aller chercher ne sert pas ; un réglage l'éteint.
+- **Aucune barre sans zone-dossier ni zone intelligente** : qui n'a que des zones ordinaires ne voit rien de nouveau.
+- **Le nom du fichier n'est jamais touché** et le clavier y revient : on clique le dossier, on tape le nom.
+- **Une règle ne vise pas un panier** : son contenu est un choix fait à la main.
+- **Glisser vers l'Explorateur suit la règle de Windows** : déplacement sur le même disque, copie sinon, Ctrl pour forcer la copie.
+
 ## Phase 3 : la signature (F14 à F18 du [PRD](PRD.md)), terminée
 
 | Étape | Contenu | Preuve | État |
@@ -52,18 +69,18 @@ Objectif : un Enclave utilisable tous les jours (F1 à F8 du [PRD](PRD.md)). Cha
 | 6 | Ctrl+Z, instantanés, premier lancement, icône de notification, réglages | VM : scénario complet | Fait |
 | 7 | Mesures E1 à E9 | Tableau de résultats | Fait |
 
-## Mesures des exigences (28 décembre 2026, version de la phase 3)
+## Mesures des exigences (29 décembre 2026, version de la phase 4)
 
 | | Exigence | Mesure | État |
 |---|---|---|---|
 | E1 | 20 changements de résolution et d'échelle | Position identique, écrans simulés | Tenu en logique, à voir sur la vraie machine |
 | E2 | Écran débranché puis rebranché | Position identique, écrans simulés | Tenu en logique, à voir sur la vraie machine |
-| E3 | Win+D, redémarrage de l'Explorateur | 20/20 et 3/3, zones en place 7 ms au plus après le retour de l'Explorateur | Tenu |
-| E4 | Icônes de retour après arrêt forcé, moins de 3 s | 104 ms au plus | Tenu |
+| E3 | Win+D, redémarrage de l'Explorateur | 20/20 et 3/3, zones en place 4 ms au plus après le retour de l'Explorateur | Tenu |
+| E4 | Icônes de retour après arrêt forcé, moins de 3 s | 154 ms au plus | Tenu |
 | E5 | Arrêt brutal de l'hôte des menus | Zones intactes, menu suivant en 474 ms | Tenu |
-| E6 | Jamais figée plus de 100 ms avec un serveur absent | 12 ms au plus après le premier dessin, qui prend 208 ms | Partiel : la VM n'a pas de réseau, le serveur y échoue donc aussitôt |
+| E6 | Jamais figée plus de 100 ms avec un serveur absent | 16 ms au plus après le premier dessin, qui prend 194 ms | Partiel : la VM n'a pas de réseau, le serveur y échoue donc aussitôt. Autre arrêt, mesuré en phase 4 et présent depuis la phase 1 : 100 à 260 ms, pas à chaque fois, quand Windows ouvre sa fenêtre de progression pendant une grosse copie |
 | E7 | AltGr intact | Aucun hook clavier dans le code | Tenu par conception, non mesuré |
-| E8 | Moins de 2 s, 0,1 % du processeur, 120 Mo | 1,51 s ; 0,044 % d'un processeur à 4 cœurs sur 5 min, avec un contexte actif et une zone discrète ; 82 Mo | Tenu |
+| E8 | Moins de 2 s, 0,1 % du processeur, 120 Mo | 1,66 s ; 0,030 % d'un processeur à 4 cœurs sur 5 min, avec un contexte actif et une zone discrète ; 83 Mo | Processeur et mémoire : tenu. Démarrage : pas toujours, un premier lancement sur cinq a dépassé 2 s dans une VM neuve (2,12 s) ; moyenne 1,50 s, contre 1,70 s avant la correction de la phase 4 |
 | E9 | Bureau inchangé hors actions de l'utilisateur | Contenu identique avant et après | Tenu |
 
 ## Règles de travail

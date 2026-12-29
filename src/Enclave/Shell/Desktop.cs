@@ -141,7 +141,7 @@ sealed class DesktopMouse : IDisposable
     public DesktopMouse()
     {
         _w = new(new System.Windows.Interop.HwndSourceParameters("Enclave.Souris") { ParentWindow = -3, WindowStyle = 0 }); // fenêtre de messages, invisible
-        _w.AddHook(Hook); Native.SetTimer(_w.Handle, 1, 200, 0); // minuterie de Windows : bien moins coûteuse que celle de WPF cinq fois par seconde
+        _w.AddHook(Hook); Native.SetTimer(_w.Handle, 1, 100, 0); // assez court pour tomber avant le second clic d'un double-clic fait dès l'arrivée ; minuterie de Windows, bien moins coûteuse que celle de WPF
     }
     void Follow()
     {

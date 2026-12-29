@@ -47,7 +47,7 @@ sealed class Tray : IDisposable
         _menu = new() { Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint };
         _menu.Items.Add(Item(L.T(_s.Hidden ? "MenuShow" : "MenuHide"), () => _s.SetHidden(!_s.Hidden), _s.Config.Zones.Count > 0));
         _menu.Items.Add(Item(L.T("PeekTitle"), _s.TogglePeek, _s.Config.Zones.Count > 0, _s.Config.Settings.Peek.Key == 0 ? "" : L.Keys(_s.Config.Settings.Peek)));
-        _menu.Items.Add(new Separator()); _menu.Items.Add(Item(L.T("MenuNew"), () => _s.CreateZone(null))); _menu.Items.Add(Item(L.T("MenuNewFolder"), () => _s.CreateFolderZone(null))); _menu.Items.Add(Item(L.T("MenuNewSmart"), () => _s.CreateSmartZone(null))); _menu.Items.Add(new Separator());
+        _menu.Items.Add(new Separator()); _menu.Items.Add(Item(L.T("MenuNew"), () => _s.CreateZone(null))); _menu.Items.Add(Item(L.T("MenuNewFolder"), () => _s.CreateFolderZone(null))); _menu.Items.Add(Item(L.T("MenuNewSmart"), () => _s.CreateSmartZone(null))); _menu.Items.Add(Item(L.T("MenuNewBasket"), () => _s.CreateBasket(null))); _menu.Items.Add(new Separator());
         _menu.Items.Add(Item(_s.NextUndo is { } u ? L.T("MenuUndo", u) : L.T("MenuUndoNone"), _s.Undo, _s.NextUndo != null));
         _menu.Items.Add(Item(L.T("MenuSnapshot"), () => _s.SaveSnapshot(L.T("SnapshotManual", DateTime.Now)), _s.Config.Zones.Count > 0));
         _menu.Items.Add(Item(L.T("MenuSettings"), _s.OpenSettings)); _menu.Items.Add(Item(L.T("MenuQuit"), Application.Current.Shutdown));

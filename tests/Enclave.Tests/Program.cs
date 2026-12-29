@@ -169,6 +169,18 @@ static string Temp() { var d = Path.Combine(Path.GetTempPath(), "enclave-" + Gui
     Check($"raccourci cassé : {Of(Flaw.Broken)}", Of(Flaw.Broken) == "cassé.lnk"); Check($"disque absent : injoignable, pas cassé : {Of(Flaw.Unreachable)}", Of(Flaw.Unreachable) == "absent.lnk"); Check($"identiques : {Of(Flaw.Twin)}", Of(Flaw.Twin) == "rapport - Copie.txt = rapport.txt, gros3.bin = gros1.bin"); Check($"oubliés : {Of(Flaw.Old)}", Of(Flaw.Old) == "oublié.txt");
     var t = System.Diagnostics.Stopwatch.StartNew(); var slow = Cleanup.Scan([R(all[1].Key, @"\\127.0.0.1\partage-absent\x.exe")], DateTime.Now, TimeSpan.FromSeconds(1)); Check("partage absent : injoignable", slow is [{ Flaw: Flaw.Unreachable }] && t.Elapsed.TotalSeconds < 3); Directory.Delete(d, true);
 }
+// Panier : des références à des fichiers de plusieurs dossiers, jamais des fichiers déplacés.
+{
+    var inbox = new Zone { IsInbox = true, Title = "À trier" }; var p = new Zone { Title = "p", Basket = [] }; var q = new Zone { Title = "q", Basket = [@"C:\a\1"] }; var c = new Config { Zones = [inbox, p, q] };
+    Config.Collect([@"C:\a\1", @"D:\b\2", @"c:\A\1", @"C:\a\3"], p); Check("panier sans doublon", p.Basket.SequenceEqual([@"C:\a\1", @"D:\b\2", @"C:\a\3"]));
+    Config.Collect([@"C:\a\1"], p, 2); Check("panier réordonné", p.Basket.SequenceEqual([@"D:\b\2", @"C:\a\1", @"C:\a\3"])); Config.Collect([@"E:\x"], p, 1); Check("ajout à une place", p.Basket![1] == @"E:\x");
+    Check("un fichier du bureau reste dans sa zone", c.Distribute([It(@"C:\a\1")], DateTime.Now)[inbox.Id].Count == 1);
+    Check("un renommage suit dans tous les paniers", c.Rename(@"C:\A\1", @"C:\a\un") && p.Basket.Contains(@"C:\a\un") && q.Basket.SequenceEqual([@"C:\a\un"]) && !c.Rename(@"C:\rien", @"C:\x"));
+    c = Store.Read(Store.Write(c)); (p, q) = (c.Zones[1], c.Zones[2]); Check("panier relu à l'identique", p.IsFeed && p.Basket!.Count == 4 && p.Basket[0] == @"D:\b\2");
+    c.Release([@"C:\A\UN"], p); Check("retiré d'un seul panier", p.Basket.Count == 3 && q.Basket!.Count == 1); c.Release([@"C:\a\un"]); Check("un fichier parti quitte tous les paniers", q.Basket!.Count == 0);
+    foreach (var bad in new[] { "{\"version\":1,\"zones\":[{\"title\":\"À trier\",\"isInbox\":true},{\"basket\":[null]}]}", "{\"version\":1,\"zones\":[{\"isInbox\":true,\"basket\":[]}]}" }) { bool no = false; try { Store.Read(bad); } catch (System.Text.Json.JsonException) { no = true; } Check($"refusé : {bad}", no); }
+    Check("réglage absent d'une ancienne configuration : allumé", Store.Read("{\"version\":1,\"settings\":{\"snap\":false}}").Settings is { Dialogs: true, Snap: false });
+}
 // Textes : chaque clé utilisée existe, chaque clé existante sert.
 {
     var src = Path.Combine(Root(), "src", "Enclave"); var code = string.Concat(Directory.GetFiles(src, "*", SearchOption.AllDirectories).Where(f => Path.GetExtension(f) is ".cs" or ".xaml" && !f.Contains(@"\obj\")).Select(File.ReadAllText));

@@ -37,6 +37,8 @@ Si une fonction contredit la promesse, la promesse gagne.
 | F16 | Zones discrètes | 3 |
 | F17 | Ménage assisté | 3 |
 | F18 | Historique visuel | 3 |
+| F19 | Boîtes Ouvrir et Enregistrer des autres logiciels : aller au dossier d'une zone en un clic | 4 |
+| F20 | Zone panier : rassembler des fichiers de plusieurs dossiers sans les déplacer, puis tout ressortir en un geste | 4 |
 
 ## Une fonction est terminée quand
 elle est utile sans réglage, s'utilise à la souris et au clavier, s'annule, survit à un redémarrage, gère le cas vide, l'erreur et 200 éléments, reste lisible en clair, sombre et contraste élevé, et respecte la réduction des animations.

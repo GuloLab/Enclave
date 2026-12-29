@@ -14,7 +14,7 @@ public sealed class History
     public void Rename(string oldKey, string newKey)
     {
         for (var n = _steps.First; n != null; n = n.Next)
-            if (Store.Read(n.Value.Before) is var c && c.ZoneOf(oldKey) != null) { c.Rename(oldKey, newKey); n.Value = n.Value with { Before = Store.Write(c) }; }
+            if (Store.Read(n.Value.Before) is var c && c.Rename(oldKey, newKey)) { n.Value = n.Value with { Before = Store.Write(c) }; }
     }
     public Step? Pop() { var s = _steps.Last?.Value; if (s != null) _steps.RemoveLast(); return s; }
 }

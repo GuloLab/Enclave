@@ -25,7 +25,7 @@
         </DockPanel>
       </Border>
       <Grid x:Name="Body" VerticalAlignment="Top" PreviewMouseMove="DragItems" PreviewMouseLeftButtonUp="ReleaseItem">
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <Border x:Name="FilterBar" Height="28" Background="{DynamicResource FilterBarFillBrush}" BorderBrush="{DynamicResource ZoneActiveBorderBrush}" BorderThickness="0,0,0,1" Visibility="Collapsed"><DockPanel Margin="12,0,8,0">
           <TextBlock Text="{StaticResource Glyph.SmartZone}" FontFamily="{StaticResource Font.Icons}" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,4,0"/>
           <Border DockPanel.Dock="Right" Style="{StaticResource Kbd}"><TextBlock Text="{ui:Text KeyEscape}" Style="{StaticResource KbdText}"/></Border>
@@ -33,6 +33,7 @@
         <Grid x:Name="Columns" Grid.Row="1" Height="26" Margin="10,2,12,0" Visibility="Collapsed"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="116"/><ColumnDefinition Width="64"/></Grid.ColumnDefinitions>
           <Button Tag="Name" Style="{StaticResource Column}" Content="{ui:Text ByName}" Click="SortClick"/><Button Tag="Date" Grid.Column="1" Style="{StaticResource Column}" Content="{ui:Text IfDate}" Click="SortClick"/><Button Tag="Size" Grid.Column="2" Style="{StaticResource Column}" Content="{ui:Text BySize}" Click="SortClick"/></Grid>
         <Button x:Name="More" Grid.Row="3" Style="{StaticResource Column}" Margin="8,0,8,6" Height="24" Click="MoreClick" Visibility="Collapsed"/>
+        <Button x:Name="Take" Grid.Row="4" Margin="10,2,10,10" Height="32" ToolTip="{ui:Text BasketTakeHint}" Click="TakeClick" PreviewMouseLeftButtonDown="TakeDown" PreviewMouseMove="TakeMove" Visibility="Collapsed"/>
         <TextBlock x:Name="Hint" Grid.Row="2" Margin="16,4" TextAlignment="Center" Style="{StaticResource Hint}" Foreground="{DynamicResource ZoneMutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         <ListBox x:Name="List" Grid.Row="2" FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0" Padding="8,8,2,8" SelectionMode="Extended" IsTextSearchEnabled="False" VirtualizingPanel.ScrollUnit="Pixel"
                   KeyboardNavigation.DirectionalNavigation="Contained"

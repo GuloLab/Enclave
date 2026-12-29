@@ -71,6 +71,19 @@ Dernière application utilisée : le bureau, la barre des tâches, le menu Déma
 
 Si un autre logiciel tient déjà le raccourci de Peek, Windows lui donne la touche et Enclave ne la voit jamais. Enclave le signale au lancement ; dans les réglages, le champ ne change pas.
 
+## La phase 4
+
+| Sujet | Fonctionnement |
+|---|---|
+| **Boîtes Ouvrir et Enregistrer** | L'événement de premier plan déjà écouté pour l'ancrage signale la boîte ; `FileBox.Is` la reconnaît à ses contrôles. `DialogBar` se colle dessous, sans jamais prendre le clavier d'elle-même : le raccourci de Peek le lui donne. Aucun code n'est injecté : Enclave envoie à la boîte les messages d'un clic et d'une frappe. |
+| **Aller au dossier** | Par la **barre d'adresse** de la boîte, jamais par le champ du nom : la boîte Enregistrer de Windows ignore un texte posé là, puis valide l'ancien nom dans l'ancien dossier. En cas d'échec, la boîte ne bouge pas. Les boîtes d'avant Vista n'ont pas de barre d'adresse ; là, le champ du nom marche, et il est rétabli ensuite. |
+| **Limites de la barre** | Rien si le logiciel tourne en administrateur, car Windows interdit de lui écrire, ni avec les boîtes que certains logiciels dessinent eux-mêmes. Chaque dossier choisi entre dans l'historique d'adresses de l'Explorateur, comme si on l'avait tapé. Le nom d'une zone discrète y figure, donc la barre est alors exclue des captures. |
+| **Panier** | `Zone.Basket` est une liste de chemins. Les fichiers restent dans leur dossier et dans leur zone ; seul un vrai déplacement les retire du panier. Suppr retire du panier, jamais du disque. |
+| **Contenu d'un panier** | Ses fichiers viennent de partout : pas de surveillance, une relecture toutes les 10 s. Seules les dates sont lues, et un fichier inchangé n'est pas décrit à nouveau : 0,031 % du processeur au repos avec 200 fichiers. Un renommage est suivi s'il a lieu dans Enclave, sur le bureau ou dans un dossier qu'une zone montre ; sinon le fichier est compté comme introuvable. |
+| **Tout prendre** | Un glisser ordinaire qui emporte tous les fichiers : il marche vers une zone, l'Explorateur ou un autre logiciel. Déplacé ailleurs, un fichier quitte le panier à la relecture suivante ; déplacé par Enclave, il en part dans la même action que le déplacement, pour qu'un seul Ctrl+Z rende tout. |
+| **Souris et Ctrl** | Tirer un élément déjà sélectionné capture la souris dès l'appui, sinon un geste rapide sort de la zone avant d'avoir commencé. Ctrl relâché depuis moins de 100 ms compte encore au lâcher : si l'interface était occupée, Windows ne lit la touche qu'ensuite, et la copie annoncée deviendrait un déplacement. |
+| **Démarrage** | La configuration est lue pendant que WPF se charge : 200 ms de moins en moyenne au premier lancement. Précompiler `Enclave.dll` (ReadyToRun) n'apporte rien de mesurable : écarté. |
+
 ## Circulation
 
 ```
@@ -86,7 +99,7 @@ Dossier `%LOCALAPPDATA%\Enclave` (ou `--config <dossier>`) :
 
 | Fichier | Contenu |
 |---|---|
-| `config.json` | Version, réglages, règles, contextes, zones et leurs éléments, dates de placement. Les champs des phases 2 et 3 sont facultatifs : un fichier de la phase 1 se lit sans conversion |
+| `config.json` | Version, réglages, règles, contextes, zones et leurs éléments, dates de placement. Les champs des phases 2 à 4 sont facultatifs : un fichier de la phase 1 se lit sans conversion |
 | `sauvegardes\` | 10 dernières versions, une au plus toutes les 10 min, et une avant chaque migration |
 | `instantanes\` | Dispositions nommées par l'utilisateur ou prises avant une action de masse |
 | `icones-masquees` | Présent tant qu'Enclave masque les icônes natives |
@@ -99,7 +112,7 @@ Dossier `%LOCALAPPDATA%\Enclave` (ou `--config <dossier>`) :
 - **Relevé vide** : autour d'un masquage, l'Explorateur annonce 0 élément pendant environ 90 ms. Un relevé vide n'est jamais pris pour un bureau vide.
 - **Fichiers du bureau** : lus sur le disque. La vue de l'Explorateur ne sert qu'aux éléments sans fichier, comme la Corbeille : après trois raccourcis puis trois fichiers créés coup sur coup, elle ignorait encore ces derniers 25 s plus tard.
 - **Menus** : une extension tierce qui plante emporte l'hôte, pas les zones. L'hôte rend le premier plan à la zone quand le menu se ferme, sinon le clavier resterait dans sa fenêtre invisible.
-- **Souris sur le bureau** : lue par *raw input*, seulement quand le pointeur est au-dessus du bureau nu (contrôle toutes les 200 ms, car Windows n'annonce pas un clic sur le bureau). Aucun hook clavier ; le clavier n'est lu que dans les fenêtres d'Enclave.
+- **Souris sur le bureau** : lue par *raw input*, seulement quand le pointeur est au-dessus du bureau nu (contrôle toutes les 100 ms, car Windows n'annonce pas un clic sur le bureau ; à 200 ms, un double-clic fait dès l'arrivée du pointeur était parfois manqué). Aucun hook clavier ; le clavier n'est lu que dans les fenêtres d'Enclave.
 
 ## Rendu
 
@@ -117,5 +130,7 @@ Fenêtre opaque qui peint une copie réduite et floutée du fond d'écran, puis 
 | Écrire le résultat d'une règle dans la zone | Impossible ensuite de distinguer un choix de l'utilisateur d'un effet de règle, ni de tout défaire en supprimant la règle |
 | Index de recherche de Windows | Dépend d'un service qui peut être arrêté ou ne pas couvrir le dossier ; un parcours borné suffit |
 | Interface COM des bureaux virtuels | Non documentée, elle change à chaque version de Windows ; le registre suffit pour savoir lequel est affiché |
+| Écrire le dossier dans le champ du nom d'une boîte Enregistrer | Essayé en VM : la boîte se ferme et enregistre dans l'ancien dossier |
+| Panier qui copie ou déplace les fichiers dans un dossier à lui | Contredit la promesse : aucun fichier ne bouge sans action de l'utilisateur |
 | Contexte qui déplace des zones | La place d'une zone est à l'utilisateur ; montrer, cacher et enrouler suffisent |
 | Bibliothèque de tests | Un programme de vérification suffit à la logique pure |

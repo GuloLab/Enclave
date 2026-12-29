@@ -21,7 +21,7 @@ public sealed class Store(string dir)
         if (c.Version is < 1 or > Config.CurrentVersion) throw new JsonException($"version {c.Version} inconnue");
         if (c.Zones is null || c.Settings is null || c.Zones.Any(z => z?.Items is null || !(z.W > 0 && z.H > 0 && double.IsFinite(z.Dx) && double.IsFinite(z.Dy)))) throw new JsonException("zone invalide");
         if (c.Zones.Count > 0 && c.Zones.Count(z => z.IsInbox) != 1) throw new JsonException("il faut une zone « À trier » et une seule");
-        if (c.Zones.Any(z => (z.IsInbox && z.IsFeed) || z.Query is { If: null } or { Folder: null }) || c.Rules is null || c.Rules.Any(r => r?.If is null) || c.Contexts is null || c.Contexts.Any(x => x?.Zones is null || x.App is null || x.Screen is null) || c.Settings.Asked is null) throw new JsonException("règle, recherche ou contexte invalide");
+        if (c.Zones.Any(z => (z.IsInbox && z.IsFeed) || z.Query is { If: null } or { Folder: null } || z.Basket?.Exists(string.IsNullOrEmpty) == true) || c.Rules is null || c.Rules.Any(r => r?.If is null) || c.Contexts is null || c.Contexts.Any(x => x?.Zones is null || x.App is null || x.Screen is null) || c.Settings.Asked is null) throw new JsonException("règle, recherche ou contexte invalide");
         return c;
     }
 
