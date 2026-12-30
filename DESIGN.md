@@ -146,7 +146,7 @@ La piste initiale en « C + pilule simple » (v1) était propre mais trop élém
 ### 4.1 Zones posées sur le bureau (en DIP à 96 dpi)
 
 - **Boîte externe** : rayon `8 px`, double bordure (`ZoneOuterBorder` `1 px` + `ZoneInnerHighlight` `1 px`) + filet spéculaire supérieur `1 px`.
-- **Barre de titre** (`34 px`, compacte `30 px`) : fond `ZoneHeaderScrim`, séparateur bas `1 px`. Supporte les **onglets** (`Projets` actif souligné `2 px` + `Docs` + `Outils`), le **fil d'Ariane** cliquable (`Bureau › Projets`) pour les zones-dossier, et l'état **enroulé** (chevron `\uE70D`).
+- **Barre de titre** (`34 px`, compacte `30 px`) : fond `ZoneHeaderScrim`, séparateur bas `1 px`. Supporte les **onglets** (`Projets` actif souligné `2 px` + `Docs` + `Outils`), le **fil d'Ariane** cliquable (`Bureau › Projets`) pour les zones-dossier, et l'état **enroulé** (chevron `\uE70D`). Titre à gauche en semi-gras par défaut ; un réglage global le centre sur la zone ou le met à droite, en gras, en italique ou dans une autre police (onglets et fil d'Ariane restent à gauche).
 - **Vues** : *Icônes* (cellule `88×84 DIP`, icône `40×40`, libellé `12 px` 2 lignes max avec `IconLabelShadow`), *Liste* (`28 DIP/ligne`), *Détails* (Nom / Modifié / Taille).
 - **États métier** (lisibles sans texte) :
   - **Enroulée** : réduite à `34 px` + chevron `\uE70D`.

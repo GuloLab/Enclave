@@ -145,9 +145,20 @@ static string Temp() { var d = Path.Combine(Path.GetTempPath(), "enclave-" + Gui
     bool Ok(int mods, int key) => new Shortcut(mods, key).Allowed; const int alt = Shortcut.Alt, ctrl = Shortcut.Ctrl, shift = Shortcut.Shift, win = Shortcut.Win;
     Check("raccourcis acceptés", new Settings().Peek.Allowed && Ok(ctrl | shift, 0x45) && Ok(alt, 0x20) && Ok(0, 0x78)); Check("AltGr, Win+Espace et lettre seule refusés", !Ok(ctrl | alt, 0x45) && !Ok(ctrl | alt | shift, 0x78) && !Ok(win, 0x20) && !Ok(shift, 0x45) && !Ok(0, 0x45) && !Ok(ctrl, 0));
 }
+// Remettre une zone supprimée, sans toucher au reste.
+{
+    var inbox = new Zone { IsInbox = true }; var a = new Zone { Title = "a", W = 300, Group = Guid.NewGuid() }; var b = new Zone { Title = "b", Group = a.Group, W = 300, Items = ["C:\\b\\1.txt", "C:\\b\\2.txt"] }; var x = new Zone { Title = "x" };
+    var c = new Config { Zones = [inbox, a, b, x], Rules = [new() { Zone = b.Id }], Contexts = [new() { Title = "travail", Zones = { [b.Id] = Act.Hide } }] }; var past = Store.Write(c);
+    c.Remove(b); c.Remove(x); c.Assign(["C:\\b\\2.txt"], a); a.W = 500; var n = new Zone { Title = "nouvelle" }; c.Zones.Add(n); var same = System.Text.Json.JsonSerializer.Serialize(new[] { inbox, a, n });
+    Check("zones disparues trouvées, « À trier » jamais en double", c.Missing(Store.Read(past)).Select(z => z.Title).SequenceEqual(["b", "x"]) && c.Missing(new Config { Zones = [new Zone { IsInbox = true }] }).Count == 0);
+    c.Bring(Store.Read(past)); var back = c.Zones.Find(z => z.Id == b.Id)!;
+    Check("remises sans changer les autres", c.Zones.Select(z => z.Title).SequenceEqual(["", "a", "b", "x", "nouvelle"]) && System.Text.Json.JsonSerializer.Serialize(new[] { inbox, a, n }) == same && Store.Read(Store.Write(c)).Zones.Count == 5); Check("un élément rangé ailleurs depuis y reste", back.Items.SequenceEqual(["C:\\b\\1.txt"]) && a.Items.Count == 1);
+    Check("onglet dont le groupe a disparu : zone seule, avec règle et contexte", back.Group is null && back.W == 300 && c.Rules is [{ } r] && r.Zone == b.Id && c.Contexts[0].Zones[b.Id] == Act.Hide); c.Bring(Store.Read(past)); Check("deux fois : rien de plus", c.Zones.Count == 5 && c.Rules.Count == 1);
+}
 // Une configuration de la phase 1 se lit telle quelle.
 {
     var c = Store.Read("{\"version\":1,\"welcomed\":true,\"settings\":{\"theme\":\"dark\",\"openOnHover\":false},\"zones\":[{\"title\":\"À trier\",\"isInbox\":true,\"w\":300,\"h\":200}]}");
+    Check("titres : à gauche et semi-gras par défaut, choix gardés", c.Settings is { TitleAlign: TitleAlign.Left, TitleBold: false, TitleItalic: false, TitleFont: null } && Store.Read(Store.Write(new Config { Settings = { TitleAlign = TitleAlign.Center, TitleBold = true, TitleItalic = true, TitleFont = "Georgia" } })).Settings is { TitleAlign: TitleAlign.Center, TitleBold: true, TitleItalic: true, TitleFont: "Georgia" });
     Check("configuration de la phase 1", c.Rules.Count == 0 && c.Settings.Peek.Allowed && !c.Settings.OpenOnHover && c.Fronts().Count == 1 && !c.Zones[0].IsFeed);
     foreach (var bad in new[] { "{\"version\":1,\"rules\":[{\"if\":null}]}", "{\"version\":1,\"zones\":[{\"isInbox\":true,\"folder\":\"C:\\\\x\"}]}" }) { bool no = false; try { Store.Read(bad); } catch (System.Text.Json.JsonException) { no = true; } Check($"refusé : {bad}", no); }
 }

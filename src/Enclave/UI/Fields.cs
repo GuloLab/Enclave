@@ -15,9 +15,9 @@ static class Fields
         void Set(T v) { var t = options.FirstOrDefault(o => Equals(o.Value, v)).Text ?? $"{v}"; text.Text = t; System.Windows.Automation.AutomationProperties.SetName(b, $"{name} : {t}"); }
         Set(now); b.Click += (_, _) =>
         {
-            var m = new ContextMenu { PlacementTarget = b, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            var m = new ContextMenu { PlacementTarget = b, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, MaxHeight = 380, IsTextSearchEnabled = true };
             foreach (var (value, label) in options) { var i = new MenuItem { Header = label, IsChecked = Equals(value, now) }; i.Click += (_, _) => { now = value; Set(value); pick(value); }; m.Items.Add(i); }
-            m.IsOpen = true;
+            m.Opened += (_, _) => m.Items.OfType<MenuItem>().FirstOrDefault(i => i.IsChecked)?.Focus(); m.IsOpen = true; // une longue liste s'ouvre sur le choix en cours
         };
         return b;
     }

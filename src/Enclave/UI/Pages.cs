@@ -114,8 +114,9 @@ sealed partial class SettingsWindow
     {
         var p = Film.SelectedItem as Past; Look.Visibility = p is null ? Visibility.Collapsed : Visibility.Visible; if (p is null) return;
         Big.Source = p.Picture is null ? null : p.Draw(520, 300); LookName.Text = p.Full; RestoreButton.IsEnabled = p.Config != null; AutomationProperties.SetName(RestoreButton, $"{L.T("Restore")} {p.Name}");
-        if (p.Config is not { } then) { LookText.Text = L.T("SnapshotBad"); return; }
-        var now = _s.Config.Zones; string Names(IEnumerable<Zone> z) => string.Join(", ", z.Select(x => x.Title)); var back = then.Zones.Where(z => now.All(o => o.Id != z.Id)).ToList(); var gone = now.Where(z => then.Zones.All(o => o.Id != z.Id)).ToList();
+        BringButton.Visibility = Visibility.Collapsed; if (p.Config is not { } then) { LookText.Text = L.T("SnapshotBad"); return; }
+        var now = _s.Config.Zones; string Names(IEnumerable<Zone> z) => string.Join(", ", z.Select(x => x.Title)); var back = _s.Config.Missing(then); var gone = now.Where(z => then.Zones.All(o => o.Id != z.Id)).ToList();
+        BringButton.Visibility = back.Count > 0 && now.Count > 0 ? Visibility.Visible : Visibility.Collapsed; BringButton.Content = back.Count == 1 ? L.T("BringOne") : L.T("BringMany", back.Count); AutomationProperties.SetName(BringButton, $"{BringButton.Content} : {Names(back)}");
         int moved = then.Zones.Count(z => now.Find(o => o.Id == z.Id) is { } o && (o.MonitorId, o.Corner, o.Dx, o.Dy, o.W, o.H, o.Collapsed) != (z.MonitorId, z.Corner, z.Dx, z.Dy, z.W, z.H, z.Collapsed));
         LookText.Text = string.Join(" ", new[] { L.T("PastCount", then.Zones.Count, then.Zones.Sum(z => z.Items.Count)), back.Count > 0 ? L.T("PastBack", Names(back)) : "", gone.Count > 0 ? L.T("PastGone", Names(gone)) : "", moved > 0 ? L.T("PastMoved", moved) : "", back.Count + gone.Count + moved == 0 ? L.T("PastSame") : "" }.Where(t => t.Length > 0));
     }
@@ -126,6 +127,7 @@ sealed partial class SettingsWindow
     void FilmWheel(object s, MouseWheelEventArgs e) { e.Handled = true; var v = (ScrollViewer)VisualTreeHelper.GetChild(Film, 0); v.ScrollToHorizontalOffset(v.HorizontalOffset - e.Delta); }
     void FilmKey(object s, KeyEventArgs e) { if (e.Key == Key.Enter && Film.SelectedItem != null) { e.Handled = true; Restore(); } }
     void RestoreClick(object s, RoutedEventArgs e) => Restore();
+    void BringClick(object s, RoutedEventArgs e) { if (Film.SelectedItem is Past { Config: not null } p) _s.Bring(p.Snapshot); }
     void Restore() { if (Film.SelectedItem is Past { Config: not null } p) _s.Restore(p.Snapshot); } // la page se relit ensuite, comme après toute configuration remplacée
 
     // ---- Ménage ----

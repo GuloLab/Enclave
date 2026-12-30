@@ -56,8 +56,9 @@ static class Theme
     static bool Reg(string name) => Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", name, 1) is int v && v != 0;
     public static bool LightTaskbar => Reg("SystemUsesLightTheme");
 
-    public static void Apply(ThemeChoice choice)
+    public static void Apply(Settings s)
     {
+        var choice = s.Theme;
         var app = Application.Current.Resources; var tokens = app.MergedDictionaries[0]; bool contrast = SystemParameters.HighContrast;
         string from = choice == ThemeChoice.Light || (choice == ThemeChoice.Auto && Reg("AppsUseLightTheme")) ? "Light." : "Dark.";
         foreach (string key in tokens.Keys.OfType<string>().Where(k => k.StartsWith(from, StringComparison.Ordinal)).ToList())
@@ -69,6 +70,11 @@ static class Theme
         app["IconTintBrush"] = Brushes.Transparent; app["IconTintShown"] = Visibility.Collapsed; // une zone teintée remplace ces deux valeurs chez elle
         app["SelectedTextBrush"] = contrast ? SystemColors.HighlightTextBrush : app["TextBrush"]; // texte posé sur NavSelectedBrush
         app["ZoneLine"] = new Thickness(contrast ? 2 : 1);
+        string? font = string.IsNullOrWhiteSpace(s.TitleFont) || s.TitleFont.IndexOfAny(['#', '/', '\\']) >= 0 ? null : s.TitleFont.Replace(",", ",,"); // un nom, jamais un chemin
+        if (font != null && new Typeface(font).TryGetGlyphTypeface(out var face) && face.Symbol) font = null; // Wingdings et autres dessins : un titre doit rester lisible
+        app["TitleFont"] = font != null ? new FontFamily($"{font}, {tokens["Font.Text"]}") : tokens[s.TitleBold || s.TitleItalic ? "Font.Text" : "Font.TextSemibold"]; // la police semi-grasse n'a pas d'italique ; police désinstallée : la suivante prend le relais
+        app["TitleWeight"] = s.TitleBold ? FontWeights.Bold : font != null ? FontWeights.Normal : FontWeights.SemiBold; app["TitleStyle"] = s.TitleItalic ? FontStyles.Italic : FontStyles.Normal;
+        app["TitleAlign"] = s.TitleAlign switch { TitleAlign.Center => TextAlignment.Center, TitleAlign.Right => TextAlignment.Right, _ => TextAlignment.Left };
     }
     /// <summary>Barre de titre de Windows assortie au thème.</summary>
     public static void Frame(Window w)

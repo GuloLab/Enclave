@@ -18,6 +18,11 @@
           <Border Style="{StaticResource Card}"><DockPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><RadioButton x:Name="Auto" Content="{ui:Text ThemeAuto}" Checked="Changed"/><RadioButton x:Name="Dark" Content="{ui:Text ThemeDark}" Margin="4,0" Checked="Changed"/><RadioButton x:Name="Light" Content="{ui:Text ThemeLight}" Checked="Changed"/></StackPanel>
             <TextBlock Text="{ui:Text Appearance}" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/></DockPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <DockPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><RadioButton x:Name="TitleLeft" Content="{ui:Text TitleLeft}" Checked="Changed"/><RadioButton x:Name="TitleCenter" Content="{ui:Text TitleCenter}" Margin="4,0" Checked="Changed"/><RadioButton x:Name="TitleRight" Content="{ui:Text TitleRight}" Checked="Changed"/></StackPanel>
+              <TextBlock Text="{ui:Text TitleSetting}" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/></DockPanel>
+            <WrapPanel Margin="0,4,0,0"><ContentControl x:Name="TitleFont" Width="220" Margin="0,4,24,0" Focusable="False"/><CheckBox x:Name="TitleBold" Content="{ui:Text TitleBold}" Margin="0,4,24,0" Checked="Changed" Unchecked="Changed"/><CheckBox x:Name="TitleItalic" Content="{ui:Text TitleItalic}" Margin="0,4,0,0" Checked="Changed" Unchecked="Changed"/></WrapPanel>
+            <TextBlock Text="{ui:Text TitleSettingHint}" Style="{StaticResource Hint}" Margin="0,8,0,0"/></StackPanel></Border>
           <Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Hover" Content="{ui:Text Hover}" Checked="Changed" Unchecked="Changed"/><TextBlock Text="{ui:Text HoverHint}" Style="{StaticResource Hint}" Margin="30,2,0,0"/></StackPanel></Border>
           <Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Snap" Content="{ui:Text SnapTitle}" Checked="Changed" Unchecked="Changed"/><TextBlock Text="{ui:Text SnapHint}" Style="{StaticResource Hint}" Margin="30,2,0,0"/></StackPanel></Border>
           <Border Style="{StaticResource Card}"><DockPanel>
@@ -54,6 +59,7 @@
           <Border x:Name="Look" Style="{StaticResource Card}" Visibility="Collapsed" Margin="0,8,0,0"><StackPanel>
             <DockPanel><Button x:Name="RestoreButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="{ui:Text Restore}" Margin="16,0,0,0" VerticalAlignment="Center" Click="RestoreClick"/>
               <StackPanel><TextBlock x:Name="LookName" Foreground="{DynamicResource TextBrush}" FontFamily="{StaticResource Font.TextSemibold}" TextWrapping="Wrap"/><TextBlock x:Name="LookText" Style="{StaticResource Hint}" Margin="0,2,0,0" AutomationProperties.LiveSetting="Polite"/></StackPanel></DockPanel>
+            <Button x:Name="BringButton" HorizontalAlignment="Left" ToolTip="{ui:Text BringHint}" Margin="0,12,0,0" Click="BringClick"/>
             <Image x:Name="Big" Stretch="None" HorizontalAlignment="Left" Margin="0,12,0,0" AutomationProperties.Name="{ui:Text PreviewName}"/>
           </StackPanel></Border>
         </StackPanel>

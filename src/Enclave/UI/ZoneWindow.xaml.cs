@@ -35,7 +35,7 @@ sealed partial class ZoneWindow : Window
         // Le corps de la zone garde la souris, pas la liste : sinon celle-ci sélectionne les voisins survolés et un glisser rapide emporte le mauvais fichier.
         List.AddHandler(MouseLeftButtonDownEvent, new MouseButtonEventHandler((_, _) => { if (_pressed != null) Mouse.Capture(Body); }), true);
         List.ItemsSource = _items; List.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, e) => { if (_items.Count == _limit && _limit < Max && e.ExtentHeight - e.VerticalOffset < 2 * e.ViewportHeight) { _limit += Batch; Fill(); } }));
-        PreviewKeyDown += Shortcuts; Roll.Opacity = 0;
+        PreviewKeyDown += Shortcuts; Roll.Opacity = 0; TitleText.LayoutUpdated += (_, _) => CenterTitle();
         PreviewTextInput += (_, e) => { if (e.OriginalSource is TextBox || e.Text.Length == 0 || char.IsControl(e.Text[0]) || char.IsWhiteSpace(e.Text[0]) || _all.Count == 0) return; e.Handled = true; StartFilter(e.Text); }; // taper dans une zone filtre son contenu
         Deactivated += (_, _) => { if (!_busy) EndFilter(); }; MouseDown += (_, e) => { if (e.ChangedButton == MouseButton.XButton1) { e.Handled = true; Up(); } };
     }
@@ -57,7 +57,7 @@ sealed partial class ZoneWindow : Window
         if (_grip == 0) Go(same && IsVisible && _now.W > 0);
     }
     /// <summary>Une infobulle est une autre fenêtre : visible dans les captures d'une zone discrète, et posée sur la carte ouverte. L'événement ne remonte pas, d'où l'écoute sur toute la classe.</summary>
-    static ZoneWindow() => EventManager.RegisterClassHandler(typeof(FrameworkElement), ToolTipService.ToolTipOpeningEvent, new ToolTipEventHandler((s, e) => { if (GetWindow((DependencyObject)s) is ZoneWindow w && (w._busy || Note.Shown || (w._secret && s != w.PrivateGlyph))) e.Handled = true; }));
+    static ZoneWindow() => EventManager.RegisterClassHandler(typeof(FrameworkElement), ToolTipService.ToolTipOpeningEvent, new ToolTipEventHandler((s, e) => { if (GetWindow((DependencyObject)s) is ZoneWindow w && ((w._busy && s is not MenuItem) || Note.Shown || (w._secret && s != w.PrivateGlyph))) e.Handled = true; }));
     /// <summary>Un seul onglet discret rend toute la fenêtre discrète : la barre d'onglets montre les noms.</summary>
     void Protect(bool on)
     {
@@ -130,6 +130,13 @@ sealed partial class ZoneWindow : Window
             if (Crumbs.Children.Count > 0) { var sep = new TextBlock { Text = "›", VerticalAlignment = VerticalAlignment.Center }; sep.SetResourceReference(TextBlock.ForegroundProperty, "ZoneMutedBrush"); Crumbs.Children.Add(sep); }
             var b = new Button { Content = text, Style = (Style)FindResource("Crumb"), ToolTip = to }; System.Windows.Automation.AutomationProperties.SetName(b, text); if (last) b.SetResourceReference(ForegroundProperty, "TextBrush"); b.Click += (_, _) => { _s.Go(_z, to); List.Focus(); }; Crumbs.Children.Add(b);
         }
+    }
+    /// <summary>Centre le titre sur la zone, et non sur la place que lui laissent les icônes de la barre, tant qu'il ne les touche pas.</summary>
+    void CenterTitle()
+    {
+        double x = 0;
+        if (TitleText.TextAlignment == TextAlignment.Center && TitleText.IsVisible) { double room = TitleArea.ActualWidth, slack = Math.Max(0, (room - TitleText.DesiredSize.Width) / 2); x = Math.Round(Math.Clamp((Header.ActualWidth - room) / 2 - TitleArea.TranslatePoint(default, Header).X, -slack, slack) * _m.Scale) / _m.Scale; }
+        if (x != TitleShift.X) TitleShift.X = x;
     }
     void BackClick(object s, RoutedEventArgs e) { Up(); List.Focus(); }
     /// <summary>Dossier parent, sans sortir de celui de la zone.</summary>
@@ -347,7 +354,7 @@ sealed partial class ZoneWindow : Window
         bool files = false; try { files = Clipboard.ContainsFileDropList(); } catch (COMException) { }
         if (_z.Query is null) m.Items.Add(Item(L.T("ZonePaste"), async () => await _s.Paste(_z, Handle), files, "Ctrl+V"));
         m.Items.Add(Item(_s.NextUndo is { } u ? L.T("MenuUndo", u) : L.T("MenuUndoNone"), _s.Undo, _s.NextUndo != null, "Ctrl+Z"));
-        var del = Item(L.T("ZoneDelete"), () => _s.Modify(L.T("DoDeleteZone", _z.Title), () => _s.Config.Remove(_z), mass: true), !_z.IsInbox); del.ToolTip = L.T(_z.IsFeed ? "FeedDeleteHint" : "ZoneDeleteHint"); m.Items.Add(del);
+        var del = Item(L.T("ZoneDelete"), () => _s.Modify(L.T("DoDeleteZone", _z.Title), () => _s.Config.Remove(_z), mass: true), !_z.IsInbox); del.ToolTip = L.T(_z.IsInbox ? "InboxDeleteHint" : _z.IsFeed ? "FeedDeleteHint" : "ZoneDeleteHint"); ToolTipService.SetShowOnDisabled(del, true); m.Items.Add(del);
         m.Items.Add(Item(L.T("MenuSettings"), _s.OpenSettings));
         _busy = true; m.Closed += (_, _) => _busy = TitleEdit.IsVisible; Activate(); m.IsOpen = true;
     }

@@ -16,11 +16,11 @@
           <TextBlock x:Name="PrivateGlyph" DockPanel.Dock="Right" FontFamily="{StaticResource Font.Icons}" FontSize="12" VerticalAlignment="Center" Margin="4,0" Visibility="Collapsed"/>
           <Border x:Name="Pill" DockPanel.Dock="Right" Background="{DynamicResource WarningFillBrush}" CornerRadius="9" Height="18" MinWidth="18" Padding="6,0" Margin="4,0" VerticalAlignment="Center" Visibility="Collapsed"><TextBlock x:Name="Count" FontSize="11" Foreground="{DynamicResource WarningBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
           <TextBlock x:Name="Info" DockPanel.Dock="Right" FontFamily="{StaticResource Font.Mono}" FontSize="10" Foreground="{DynamicResource ZoneMutedBrush}" VerticalAlignment="Center" Margin="8,0,4,0" Visibility="Collapsed"/>
-          <Grid>
-            <TextBlock x:Name="TitleText" FontFamily="{StaticResource Font.TextSemibold}" FontSize="{StaticResource FontSize.ZoneTitle}" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          <Grid x:Name="TitleArea">
+            <TextBlock x:Name="TitleText" TextAlignment="{DynamicResource TitleAlign}" FontFamily="{DynamicResource TitleFont}" FontSize="{StaticResource FontSize.ZoneTitle}" FontWeight="{DynamicResource TitleWeight}" FontStyle="{DynamicResource TitleStyle}" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"><TextBlock.RenderTransform><TranslateTransform x:Name="TitleShift"/></TextBlock.RenderTransform></TextBlock>
             <StackPanel x:Name="Crumbs" Orientation="Horizontal" Margin="-6,0,0,0" Visibility="Collapsed"/>
             <Grid x:Name="TabBar" Margin="-6,0,24,0" Visibility="Collapsed"/>
-            <TextBox x:Name="TitleEdit" Height="24" Margin="-6,0,0,0" FontSize="{StaticResource FontSize.ZoneTitle}" MaxLength="80" Visibility="Collapsed" KeyDown="TitleKey" LostKeyboardFocus="TitleLost"/>
+            <TextBox x:Name="TitleEdit" TextAlignment="{DynamicResource TitleAlign}" Height="24" Margin="-6,0,0,0" FontSize="{StaticResource FontSize.ZoneTitle}" MaxLength="80" Visibility="Collapsed" KeyDown="TitleKey" LostKeyboardFocus="TitleLost"/>
           </Grid>
         </DockPanel>
       </Border>

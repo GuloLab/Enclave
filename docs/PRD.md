@@ -40,6 +40,8 @@ Si une fonction contredit la promesse, la promesse gagne.
 | F19 | Boîtes Ouvrir et Enregistrer des autres logiciels : aller au dossier d'une zone en un clic | 4 |
 | F20 | Zone panier : rassembler des fichiers de plusieurs dossiers sans les déplacer, puis tout ressortir en un geste | 4 |
 | F21 | Annulation par Ctrl+Z des actions sur les zones, même après une fermeture ou un redémarrage | 5 |
+| F22 | Titres des zones : alignement, police, gras, italique | 5 |
+| F23 | Remettre seulement les zones supprimées, depuis une disposition passée | 5 |
 
 ## Une fonction est terminée quand
 elle est utile sans réglage, s'utilise à la souris et au clavier, s'annule, survit à un redémarrage, gère le cas vide, l'erreur et 200 éléments, reste lisible en clair, sombre et contraste élevé, et respecte la réduction des animations.

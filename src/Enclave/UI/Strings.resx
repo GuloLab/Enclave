@@ -27,6 +27,7 @@ Rien n'a été effacé. Enclave ne démarre pas pour ne rien écraser. Dossier :
   <data name="DoAssign" xml:space="preserve"><value>Ranger dans « {0} »</value></data>
   <data name="DoFirst" xml:space="preserve"><value>Premier rangement</value></data>
   <data name="DoRestore" xml:space="preserve"><value>Restaurer « {0} »</value></data>
+  <data name="DoBring" xml:space="preserve"><value>Remettre « {0} »</value></data>
   <data name="DoRename" xml:space="preserve"><value>Renommer « {0} »</value></data>
   <data name="DoMoveFiles" xml:space="preserve"><value>Déplacer vers « {0} »</value></data>
   <data name="DoCopyFiles" xml:space="preserve"><value>Copier vers « {0} »</value></data>
@@ -48,6 +49,7 @@ Rien n'a été effacé. Enclave ne démarre pas pour ne rien écraser. Dossier :
   <data name="ZoneUnlock" xml:space="preserve"><value>Déverrouiller la position</value></data>
   <data name="ZoneDelete" xml:space="preserve"><value>Supprimer la zone</value></data>
   <data name="ZonePaste" xml:space="preserve"><value>Coller ici</value></data>
+  <data name="InboxDeleteHint" xml:space="preserve"><value>Cette zone montre tout ce qui n'est rangé nulle part : elle ne se supprime pas.</value></data>
   <data name="ZoneDeleteHint" xml:space="preserve"><value>Les fichiers restent sur le bureau et passent dans « À trier ».</value></data>
   <data name="CreateHere" xml:space="preserve"><value>Créer une zone ici</value></data>
   <data name="Locked" xml:space="preserve"><value>Position verrouillée</value></data>
@@ -72,16 +74,28 @@ Rien n'a été effacé. Enclave ne démarre pas pour ne rien écraser. Dossier :
   <data name="ThemeAuto" xml:space="preserve"><value>Comme Windows</value></data>
   <data name="ThemeDark" xml:space="preserve"><value>Sombre</value></data>
   <data name="ThemeLight" xml:space="preserve"><value>Clair</value></data>
+  <data name="TitleSetting" xml:space="preserve"><value>Titres des zones</value></data>
+  <data name="TitleLeft" xml:space="preserve"><value>Gauche</value></data>
+  <data name="TitleCenter" xml:space="preserve"><value>Centre</value></data>
+  <data name="TitleRight" xml:space="preserve"><value>Droite</value></data>
+  <data name="TitleFont" xml:space="preserve"><value>Police</value></data>
+  <data name="TitleFontDefault" xml:space="preserve"><value>Police d'Enclave</value></data>
+  <data name="TitleBold" xml:space="preserve"><value>Gras</value></data>
+  <data name="TitleItalic" xml:space="preserve"><value>Italique</value></data>
+  <data name="TitleSettingHint" xml:space="preserve"><value>Les onglets et les sous-dossiers ouverts restent à gauche.</value></data>
   <data name="Hover" xml:space="preserve"><value>Ouvrir une zone enroulée au survol</value></data>
   <data name="HoverHint" xml:space="preserve"><value>Sinon, un clic sur son titre l'ouvre.</value></data>
   <data name="SnapTitle" xml:space="preserve"><value>Aimanter les zones entre elles</value></data>
   <data name="SnapHint" xml:space="preserve"><value>Maintenez Alt pendant un déplacement pour l'ignorer.</value></data>
   <data name="AutoStart" xml:space="preserve"><value>Démarrer avec Windows</value></data>
   <data name="AutoStartHint" xml:space="preserve"><value>Ajoute Enclave aux applications de démarrage de votre compte.</value></data>
-  <data name="HistoryText" xml:space="preserve"><value>Une disposition contient la place des zones et le rangement des éléments, jamais les fichiers eux-mêmes. Enclave en enregistre une avant chaque changement important. Un clic sur une vignette la montre en grand, un second la restaure.</value></data>
+  <data name="HistoryText" xml:space="preserve"><value>Une disposition contient la place des zones et le rangement des éléments, jamais les fichiers eux-mêmes. Enclave en enregistre une avant chaque changement important. Un clic sur une vignette la montre en grand, un second la restaure. Vous pouvez aussi remettre seulement les zones supprimées depuis.</value></data>
   <data name="SnapshotName" xml:space="preserve"><value>Nom de la disposition</value></data>
   <data name="Save" xml:space="preserve"><value>Enregistrer</value></data>
   <data name="Restore" xml:space="preserve"><value>Restaurer</value></data>
+  <data name="BringOne" xml:space="preserve"><value>Remettre la zone supprimée</value></data>
+  <data name="BringMany" xml:space="preserve"><value>Remettre les {0} zones supprimées</value></data>
+  <data name="BringHint" xml:space="preserve"><value>Les autres zones ne changent pas.</value></data>
   <data name="NoSnapshot" xml:space="preserve"><value>Aucune disposition enregistrée.</value></data>
   <data name="SnapshotBad" xml:space="preserve"><value>Cette disposition est illisible.</value></data>
   <data name="DoMerge" xml:space="preserve"><value>Réunir « {0} » et « {1} »</value></data>

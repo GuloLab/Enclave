@@ -66,6 +66,7 @@ Icônes, cibles de raccourcis et contenu des dossiers sont lus sur des threads d
 | **Zones discrètes** | `SetWindowDisplayAffinity`, posé avant le premier contenu affiché. Un onglet discret protège toute la fenêtre. La recherche, les réglages et les cartes d'Enclave sont protégés tant qu'une zone discrète existe, et ses infobulles sont supprimées, car ce sont des fenêtres à part. Restent visibles dans une capture : les menus et les notifications, qui peuvent citer un nom de zone ou de fichier. |
 | **Ménage** | `Cleanup.Scan` lit, ne modifie rien. Un thread par disque ou serveur, 5 s pour répondre ; sans réponse, la cible est « injoignable ». Un fichier présent seulement en ligne n'est jamais lu, car le lire le téléchargerait. |
 | **Historique** | Chaque vignette est dessinée depuis le JSON d'un instantané ou d'une sauvegarde, avec le calcul de disposition réel. Aucune image n'est stockée. |
+| **Zones remises** | `Config.Bring` remet, depuis une disposition passée, seulement les zones supprimées depuis, avec leurs règles et leur rôle dans les contextes. Un élément rangé ailleurs entre-temps y reste. |
 
 Dernière application utilisée : le bureau, la barre des tâches, le menu Démarrer et Enclave ne comptent pas, sinon regarder ses zones terminerait le contexte.
 
@@ -84,6 +85,7 @@ Si un autre logiciel tient déjà le raccourci de Peek, Windows lui donne la tou
 | **Fichier de panier renommé ou déplacé ailleurs** | `Zone.Ids` garde l'identifiant que Windows donne à chaque fichier. Si un chemin ne répond plus, `FileId.Find` demande au disque où est passé le fichier, et le panier prend son nouveau chemin, y compris après un arrêt d'Enclave. Dans la Corbeille, sur un autre disque, sur un partage réseau ou sur une clé en FAT, il est compté comme introuvable. |
 | **Tout prendre** | Un glisser ordinaire qui emporte tous les fichiers : il marche vers une zone, l'Explorateur ou un autre logiciel. Déplacé ailleurs, un fichier quitte le panier à la relecture suivante ; déplacé par Enclave, il en part dans la même action que le déplacement, pour qu'un seul Ctrl+Z rende tout. |
 | **Souris et Ctrl** | Tirer un élément déjà sélectionné capture la souris dès l'appui, sinon un geste rapide sort de la zone avant d'avoir commencé. Ctrl relâché depuis moins de 100 ms compte encore au lâcher : si l'interface était occupée, Windows ne lit la touche qu'ensuite, et la copie annoncée deviendrait un déplacement. |
+| **Titres des zones** | Alignement, police, gras et italique sont globaux : `Theme.Apply` en fait des ressources que toutes les fenêtres suivent. Centré veut dire centré sur la zone, pas sur la place que laissent les icônes. Une police absente ou faite de dessins (Wingdings) laisse la place à celle d'Enclave. |
 | **Démarrage** | La configuration est lue pendant que WPF se charge : 200 ms de moins en moyenne au premier lancement. Précompiler `Enclave.dll` (ReadyToRun) n'apporte rien de mesurable : écarté. |
 
 ## Circulation

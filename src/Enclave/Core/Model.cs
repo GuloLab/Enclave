@@ -15,6 +15,7 @@ public sealed record Monitor(string Id, Box Bounds, Box Work, double Scale, bool
 
 public enum Corner { TopLeft, TopRight, BottomLeft, BottomRight }
 public enum ThemeChoice { Auto, Dark, Light }
+public enum TitleAlign { Left, Center, Right }
 public enum View { Icons, List, Details }
 /// <summary>Auto : ordre libre dans une zone classique, par nom dans un dossier, par date dans une recherche.</summary>
 public enum Sort { Auto, Name, Date, Size }
@@ -107,6 +108,12 @@ public enum Reason { ByHand, ByRule, Nowhere }
 public sealed class Settings
 {
     public ThemeChoice Theme { get; set; }
+    /// <summary>Titres des zones. Les onglets et le fil d'Ariane suivent la police et le style, mais restent à gauche.</summary>
+    public TitleAlign TitleAlign { get; set; }
+    /// <summary>Nom d'une police installée ; nul : celle de DESIGN.md, en semi-gras.</summary>
+    public string? TitleFont { get; set; }
+    public bool TitleBold { get; set; }
+    public bool TitleItalic { get; set; }
     /// <summary>Règles déjà proposées. Rangées ici, et non avec les zones, pour qu'une annulation ne les repropose pas.</summary>
     public List<string> Asked { get; set; } = [];
     public bool OpenOnHover { get; set; } = true;
@@ -238,4 +245,19 @@ public sealed class Config
     public void Split(Zone z) { var rest = Tabs(z).Where(t => t != z).ToList(); z.Group = null; if (rest.Count == 1) rest[0].Group = null; }
     /// <summary>Retire une zone, et les règles qui la visaient. Ses éléments retournent dans « À trier ».</summary>
     public void Remove(Zone z) { Split(z); Zones.Remove(z); Rules.RemoveAll(r => r.Zone == z.Id); foreach (var c in Contexts) c.Zones.Remove(z.Id); }
+    /// <summary>Zones d'une disposition passée qui n'existent plus.</summary>
+    public List<Zone> Missing(Config past) => past.Zones.Where(z => !Zones.Exists(o => o.Id == z.Id || (o.IsInbox && z.IsInbox))).ToList();
+    /// <summary>Remet ces zones, leurs règles et leur rôle dans les contextes, sans toucher aux autres. Un élément rangé ailleurs depuis y reste.</summary>
+    public void Bring(Config past)
+    {
+        var back = Missing(past); var taken = Zones.SelectMany(z => z.Items).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var z in back)
+        {
+            var before = past.Zones.Take(past.Zones.IndexOf(z)).LastOrDefault(p => Zones.Exists(o => o.Id == p.Id)); Zones.Insert(before is null ? 0 : Zones.FindIndex(o => o.Id == before.Id) + 1, z); // à son rang : il décide de l'ordre des onglets
+            z.Items.RemoveAll(taken.Contains); foreach (var k in z.Items) if (past.Placed.TryGetValue(k, out var day)) Placed.TryAdd(k, day);
+            if (Tabs(z).Find(t => !back.Contains(t)) is { } tab) Share(tab); else if (z.Group != null && back.Count(t => t.Group == z.Group) < 2) z.Group = null; // ses onglets ont pu changer de place, ou disparaître
+            Rules.AddRange(past.Rules.Where(r => r.Zone == z.Id));
+            foreach (var c in past.Contexts) if (c.Zones.TryGetValue(z.Id, out var act)) Contexts.Find(o => o.Title == c.Title)?.Zones.TryAdd(z.Id, act);
+        }
+    }
 }

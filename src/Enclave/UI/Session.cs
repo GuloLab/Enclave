@@ -65,7 +65,7 @@ sealed class Session : IDisposable
 
     public Session(Store store, Task<(Config?, DateTime?)> load, string? desktopRoot)
     {
-        _store = store; _past = Task.Run(() => new History(store.LoadHistory())); _realDesktop = desktopRoot is null; var (config, restored) = load.GetAwaiter().GetResult(); Config = config ?? new(); Theme.Apply(Config.Settings.Theme);
+        _store = store; _past = Task.Run(() => new History(store.LoadHistory())); _realDesktop = desktopRoot is null; var (config, restored) = load.GetAwaiter().GetResult(); Config = config ?? new(); Theme.Apply(Config.Settings);
         _monitors = Screens.Read(); _iconPx = IconPx();
         _anchor = new(() => _windows.Select(w => w.Handle)); _tray = new(this); _draft = new(this);
         _save = new() { Interval = TimeSpan.FromSeconds(0.5) }; _save.Tick += (_, _) => SaveNow();
@@ -117,7 +117,7 @@ sealed class Session : IDisposable
         void Keep(Action a) { try { a(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _save.Dispatcher.BeginInvoke(() => _tray.Notify(L.T("SaveFailed", e.Message))); } }
         _saving = _saving.ContinueWith(_ => { Keep(() => _store.SaveHistory(past)); Keep(() => _store.Save(copy)); }, TaskScheduler.Default); // dans cet ordre : une coupure entre les deux laisse au pire une annulation sans effet
     }
-    public void SettingsChanged() { SaveNow(); Theme.Apply(Config.Settings.Theme); Render(); }
+    public void SettingsChanged() { SaveNow(); Theme.Apply(Config.Settings); Render(); }
     /// <returns>Faux si le raccourci est refusé ou déjà pris ; l'ancien reste alors en place.</returns>
     public bool SetPeek(Shortcut s) { if (!_hotkey.Set(s)) { _hotkey.Set(Config.Settings.Peek); return false; } Config.Settings.Peek = s; SaveNow(); return true; }
     /// <summary>La configuration a été remplacée : une fenêtre de réglages ouverte doit se relire.</summary>
@@ -155,6 +155,12 @@ sealed class Session : IDisposable
     {
         Config c; try { c = _store.LoadSnapshot(s); } catch (Exception e) when (e is System.Text.Json.JsonException or IOException) { _tray.Notify(L.T("SnapshotBad")); return; }
         Modify(L.T("DoRestore", s.Name), () => { c.Settings = Config.Settings; Config = c; }, mass: true); Reloaded?.Invoke();
+    }
+    /// <summary>Remet les zones disparues depuis cette disposition ; les autres ne changent pas.</summary>
+    public void Bring(Snapshot s)
+    {
+        Config c; try { c = _store.LoadSnapshot(s); } catch (Exception e) when (e is System.Text.Json.JsonException or IOException) { _tray.Notify(L.T("SnapshotBad")); return; }
+        Modify(L.T("DoBring", string.Join(", ", Config.Missing(c).Select(z => z.Title))), () => Config.Bring(c)); Reloaded?.Invoke();
     }
 
     // ---- Affichage ----
@@ -324,7 +330,7 @@ sealed class Session : IDisposable
     void Preference(object s, UserPreferenceChangedEventArgs e)
     {
         if (e.Category is UserPreferenceCategory.Desktop or UserPreferenceCategory.General) DisplaySoon();
-        if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color or UserPreferenceCategory.VisualStyle or UserPreferenceCategory.Accessibility) { Theme.Apply(Config.Settings.Theme); _tray.Refresh(); Render(); }
+        if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color or UserPreferenceCategory.VisualStyle or UserPreferenceCategory.Accessibility) { Theme.Apply(Config.Settings); _tray.Refresh(); Render(); }
     }
     void DisplayChanged()
     {
