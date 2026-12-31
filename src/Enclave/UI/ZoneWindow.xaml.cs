@@ -57,7 +57,10 @@ sealed partial class ZoneWindow : Window
         if (_grip == 0) Go(same && IsVisible && _now.W > 0);
     }
     /// <summary>Une infobulle est une autre fenêtre : visible dans les captures d'une zone discrète, et posée sur la carte ouverte. L'événement ne remonte pas, d'où l'écoute sur toute la classe.</summary>
-    static ZoneWindow() => EventManager.RegisterClassHandler(typeof(FrameworkElement), ToolTipService.ToolTipOpeningEvent, new ToolTipEventHandler((s, e) => { if (GetWindow((DependencyObject)s) is ZoneWindow w && ((w._busy && s is not MenuItem) || Note.Shown || (w._secret && s != w.PrivateGlyph))) e.Handled = true; }));
+    static ZoneWindow() => EventManager.RegisterClassHandler(typeof(FrameworkElement), ToolTipService.ToolTipOpeningEvent, new ToolTipEventHandler((s, e) => { if (GetWindow((DependencyObject)s) is ZoneWindow w && (((w._busy || Fresh) && s is not MenuItem) || Note.Shown || (w._secret && s != w.PrivateGlyph))) e.Handled = true; }));
+    /// <summary>Lancement tout récent. Ouvrir une fenêtre fige alors parfois l'interface de 200 à 900 ms, le temps que Windows réponde : pas d'infobulle, le pointeur était là par hasard.</summary>
+    static bool Fresh => Environment.TickCount64 - Born < 5000;
+    static readonly long Born = Environment.TickCount64;
     /// <summary>Un seul onglet discret rend toute la fenêtre discrète : la barre d'onglets montre les noms.</summary>
     void Protect(bool on)
     {
@@ -67,7 +70,11 @@ sealed partial class ZoneWindow : Window
         PrivateGlyph.Text = _guarded ? (string)FindResource("Glyph.PrivateZone") : "\uE7BA"; PrivateGlyph.SetResourceReference(TextBlock.ForegroundProperty, _guarded ? "ZoneMutedBrush" : "WarningBrush"); var hint = L.T(_guarded ? "PrivateHint" : "PrivateFailed"); PrivateGlyph.ToolTip = hint; System.Windows.Automation.AutomationProperties.SetName(PrivateGlyph, hint);
     }
     public void Say(string text, Point at, bool offer, params (string, Action)[] actions) => new Note(text, at, _m, _secret, offer, actions).Show();
-    public void SetItems(List<ItemVm> items, Feed? feed) { _all = items; _feed = feed; Fill(); }
+    public void SetItems(List<ItemVm> items, Feed? feed)
+    {
+        _all = items; _feed = feed;
+        if (Fresh && _items.Count == 0 && items.Count > 0) Dispatcher.BeginInvoke(DispatcherPriority.Background, Fill); else Fill(); // au lancement, une zone après l'autre : toutes ensemble, elles figent l'interface 200 à 370 ms
+    }
     /// <summary>Montre ce qui correspond au filtre, dans la limite de <see cref="Max"/>. Les cellules, coûteuses, sont créées par tranches de <see cref="Batch"/> quand le défilement s'en approche.</summary>
     void Fill()
     {

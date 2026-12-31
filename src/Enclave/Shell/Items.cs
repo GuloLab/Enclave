@@ -7,12 +7,13 @@ namespace Enclave.Shell;
 /// <summary>Un thread STA avec sa propre file : le Shell y travaille sans jamais figer l'interface.</summary>
 sealed class ShellThread
 {
-    public Dispatcher Queue { get; }
-    public ShellThread(string name)
+    readonly TaskCompletionSource<Dispatcher> _ready = new();
+    /// <summary>Attend que le thread soit prêt, au premier appel seulement.</summary>
+    public Dispatcher Queue => _ready.Task.Result;
+    public ShellThread(string name, Action? first = null)
     {
-        var ready = new TaskCompletionSource<Dispatcher>();
-        var t = new Thread(() => { ready.SetResult(Dispatcher.CurrentDispatcher); Dispatcher.Run(); }) { IsBackground = true, Name = name };
-        t.SetApartmentState(ApartmentState.STA); t.Start(); Queue = ready.Task.Result;
+        var t = new Thread(() => { _ready.SetResult(Dispatcher.CurrentDispatcher); first?.Invoke(); Dispatcher.Run(); }) { IsBackground = true, Name = name };
+        t.SetApartmentState(ApartmentState.STA); t.Start();
     }
 }
 

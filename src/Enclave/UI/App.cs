@@ -3,6 +3,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Enclave.Core;
 using Enclave.Shell;
 namespace Enclave.UI;
@@ -24,6 +25,8 @@ static class App
 
         var store = new Store(dir); var load = Task.Run(store.Load); // pendant que WPF démarre
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly; // 88 Mo au lieu de 190 : mesuré en phase 0
+        // La première fenêtre attend le moteur de rendu de WPF : 130 ms d'ordinaire, jusqu'à 900. Une fenêtre invisible le lance à côté.
+        var engine = new ShellThread("Enclave rendu", () => new HwndSource(new HwndSourceParameters("Enclave.Rendu") { ParentWindow = -3, WindowStyle = 0 }));
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         foreach (var x in new[] { "ThemeTokens", "Styles" }) app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri($"/Enclave;component/UI/{x}.xaml", UriKind.Relative) });
         app.DispatcherUnhandledException += (_, e) => { Log(dir, e.Exception); e.Handled = true; };
@@ -31,6 +34,7 @@ static class App
         Session s;
         try { s = new(store, load, root); }
         catch (InvalidDataException) { MessageBox.Show(L.T("AllBroken", dir), "Enclave", MessageBoxButton.OK, MessageBoxImage.None); return 1; }
+        engine.Queue.BeginInvokeShutdown(DispatcherPriority.Background); // pas avant : le moteur s'arrête avec son dernier utilisateur
         var listen = ThreadPool.RegisterWaitForSingleObject(wake, (_, _) => app.Dispatcher.BeginInvoke(s.OpenSettings), null, -1, false);
         app.SessionEnding += (_, _) => app.Shutdown(); app.Exit += (_, _) => { listen.Unregister(null); s.Dispose(); };
         return app.Run();
