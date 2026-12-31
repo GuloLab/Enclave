@@ -106,19 +106,22 @@
   <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="{DynamicResource CardBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="{StaticResource Radius.Card}"/><Setter Property="Padding" Value="16,12"/><Setter Property="Margin" Value="0,0,0,8"/></Style>
   <Style x:Key="Hint" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/><Setter Property="FontSize" Value="{StaticResource FontSize.Caption}"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
 
-  <!-- Curseur horizontal fin -->
+  <!-- Curseur horizontal fin, dans une ligne de menu. Contraste élevé : la ligne survolée prend la couleur d'accent, le curseur prend donc celle du texte, et la partie vide se lit à sa finesse -->
   <Style TargetType="Slider">
+    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
     <Setter Property="Template"><Setter.Value>
       <ControlTemplate TargetType="Slider">
         <Grid Background="Transparent" Height="20">
-          <Border Height="4" CornerRadius="2" Background="{DynamicResource ControlBorderBrush}"/>
+          <Border x:Name="Line" Height="4" CornerRadius="2" Background="{DynamicResource ControlBorderBrush}"/>
           <Track x:Name="PART_Track">
-            <Track.DecreaseRepeatButton><RepeatButton Focusable="False"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Height="4" CornerRadius="2" Background="{DynamicResource AccentTextBrush}"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>
-            <Track.Thumb><Thumb Width="14" Height="14"><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="7" Background="{DynamicResource AccentTextBrush}" BorderBrush="{DynamicResource CardBrush}" BorderThickness="2"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+            <Track.DecreaseRepeatButton><RepeatButton Focusable="False" Foreground="{TemplateBinding Foreground}"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Height="4" CornerRadius="2" Background="{TemplateBinding Foreground}"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>
+            <Track.Thumb><Thumb Width="14" Height="14" Foreground="{TemplateBinding Foreground}"><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="7" Background="{TemplateBinding Foreground}" BorderBrush="{DynamicResource CardBrush}" BorderThickness="2"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
           </Track>
         </Grid>
+        <ControlTemplate.Triggers><DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True"><Setter TargetName="Line" Property="Height" Value="2"/><Setter TargetName="Line" Property="Background" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}"/></DataTrigger></ControlTemplate.Triggers>
       </ControlTemplate>
     </Setter.Value></Setter>
+    <Style.Triggers><DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True"><Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"/></DataTrigger></Style.Triggers>
   </Style>
   <Style TargetType="ContextMenu">
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContextMenu"><Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" Padding="4" MinWidth="220"><ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></ScrollViewer></Border></ControlTemplate></Setter.Value></Setter>
