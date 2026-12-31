@@ -107,7 +107,7 @@ sealed class Session : IDisposable
         _undoing = true;
         try
         {
-            if (s.UndoFiles != null && !await Task.Run(() => { try { return s.UndoFiles(); } catch (Exception e) when (e is COMException or IOException or ArgumentException) { return false; } })) _tray.Notify(L.T("UndoPartial", s.Label));
+            if (s.UndoFiles != null && !await Task.Run(() => { try { return s.UndoFiles(); } catch (Exception e) when (e is COMException or IOException or UnauthorizedAccessException or ArgumentException) { return false; } })) _tray.Notify(L.T("UndoPartial", s.Label));
             var settings = Config.Settings; Config = Store.Read(s.Before); Config.Settings = settings;
             foreach (var (old, now) in s.Moved ?? []) if (now != null) Config.Rename(now, old);
             Changed(); Reread(); Reloaded?.Invoke();
@@ -430,7 +430,7 @@ sealed class Session : IDisposable
         bool Here(string p) => IsVirtual(p) || _reader.Folders.Contains(Path.GetDirectoryName(p) ?? "", StringComparer.OrdinalIgnoreCase);
         var here = copy ? [] : paths.Where(Here).ToList(); var away = paths.Except(here).ToList();
         if (away.Count == 0 || await Run(away, () => copy ? Files.Copy(away, _reader.Folders[0], owner) : Files.Move(away, _reader.Folders[0], owner)) is not { } r) { if (here.Count > 0) Assign(here, z, index, from); return; }
-        var now = here.Concat(r.Done.Where(d => d.New != null).Select(d => d.New!)).ToList(); Modify(L.T(copy ? "DoCopyFiles" : "DoMoveFiles", z.Title), () => { Config.Assign(now, z, index); if (!copy) { Config.Release(Gone(r)); if (from != null) Config.Release(here, from); } }, r); Learn(now, z);
+        var now = here.Concat(r.Done.Where(d => d.New != null && Here(d.New)).Select(d => d.New!)).ToList(); Modify(L.T(copy ? "DoCopyFiles" : "DoMoveFiles", z.Title), () => { Config.Assign(now, z, index); if (!copy) { Config.Release(Gone(r)); if (from != null) Config.Release(here, from); } }, r); Learn(now, z);
     }
     /// <summary>Dossier où vont des fichiers lâchés sur un élément, ou <see cref="Bin"/> ; nul s'il n'en reçoit pas.</summary>
     public static string? Inside(Item i) => i.Folder ? i.Key : i.Key.Equals(Bin, StringComparison.OrdinalIgnoreCase) ? Bin : i.Key.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) && Reader.Fixed(i.Target) && Directory.Exists(i.Target) ? i.Target : null;

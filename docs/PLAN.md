@@ -93,7 +93,7 @@ Objectif : un Enclave utilisable tous les jours (F1 à F8 du [PRD](PRD.md)). Cha
 | E3 | Win+D, redémarrage de l'Explorateur | 20/20 et 3/3, zones en place 4 ms au plus après le retour de l'Explorateur | Tenu |
 | E4 | Icônes de retour après arrêt forcé, moins de 3 s | 154 ms au plus | Tenu |
 | E5 | Arrêt brutal de l'hôte des menus | Zones intactes, menu suivant en 474 ms | Tenu |
-| E6 | Jamais figée plus de 100 ms avec un serveur absent | 32 ms au plus, premier dessin compris ; sur 48 lancements avec un jeu ouvert, 72 ms au pire | Partiel : la VM n'a pas de réseau, le serveur y échoue donc aussitôt. Autre arrêt, mesuré en phase 4 et présent depuis la phase 1 : 100 à 260 ms, pas à chaque fois, quand Windows ouvre sa fenêtre de progression pendant une grosse copie |
+| E6 | Jamais figée plus de 100 ms avec un serveur absent | 32 ms au plus, premier dessin compris ; sur 48 lancements avec un jeu ouvert, 72 ms au pire | Partiel : la VM n'a pas de réseau, le serveur y échoue donc aussitôt. Autre arrêt, mesuré en phase 4 et présent depuis la phase 1 : 100 à 260 ms, pas à chaque fois, quand Windows ouvre sa fenêtre de progression pendant une grosse copie. Remesuré le 31/12/2026 : 77 ms au plus sur 5 copies de 6 000 fichiers |
 | E7 | AltGr intact | Aucun hook clavier dans le code | Tenu par conception, non mesuré |
 | E8 | Moins de 2 s, 0,1 % du processeur, 120 Mo | 1,55 s ; 0,034 % d'un processeur à 4 cœurs sur 5 min, avec un contexte actif et une zone discrète ; 75 Mo | Tenu. Démarrage, avec un jeu ouvert : 1,48 s en médiane et 1,57 s au pire sur 48 lancements. La version précédente dépassait 2 s 7 fois sur 96 |
 | E9 | Bureau inchangé hors actions de l'utilisateur | Contenu identique avant et après | Tenu |

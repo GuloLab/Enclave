@@ -116,6 +116,8 @@ Dossier `%LOCALAPPDATA%\Enclave` (ou `--config <dossier>`) :
 - **Une action, une disposition d'avant.** `Session.Modify` la garde dans `History` ; `Store` l'écrit juste avant la configuration. Une coupure entre les deux laisse au pire une annulation sans effet.
 - **Ce qui survit à une fermeture** : les actions faites depuis la dernière opération sur des fichiers (`History.Kept`). Renommer, déplacer ou jeter un fichier ne s'annule plus ensuite, car le disque a pu changer entre-temps.
 - **Fichiers renommés hors d'Enclave** : reportés dans tout l'historique en un seul passage par rafale. Un passage par fichier prenait 19 ms, donc figeait l'interface quand on en renommait beaucoup.
+- **Dossier versé dans un autre du même nom** : Windows ne dit pas qu'il fusionne. Enclave regarde donc avant l'action si le dossier d'arrivée existe ; Ctrl+Z ne retire alors que ce qui y a été ajouté. Sur le bureau, ce dossier reste dans sa zone.
+- **Fichier remplacé** : après « Remplacer », Windows ne garde pas l'ancien contenu. Ctrl+Z retire la copie, ou la ramène d'où elle vient, sans pouvoir rendre l'ancien.
 - **Historique illisible** : ignoré sans message, puis réécrit à la première action. La disposition n'en dépend pas.
 
 ## Sûreté
@@ -146,4 +148,5 @@ Fenêtre opaque qui peint une copie réduite et floutée du fond d'écran, puis 
 | Écrire le dossier dans le champ du nom d'une boîte Enregistrer | Essayé en VM : la boîte se ferme et enregistre dans l'ancien dossier |
 | Panier qui copie ou déplace les fichiers dans un dossier à lui | Contredit la promesse : aucun fichier ne bouge sans action de l'utilisateur |
 | Contexte qui déplace des zones | La place d'une zone est à l'utilisateur ; montrer, cacher et enrouler suffisent |
+| Copie de l'ancien fichier avant un remplacement | Rendrait l'ancien par Ctrl+Z, au prix de la place des gros fichiers ; l'Explorateur ne le fait pas non plus |
 | Bibliothèque de tests | Un programme de vérification suffit à la logique pure |
