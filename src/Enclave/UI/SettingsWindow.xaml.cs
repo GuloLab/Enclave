@@ -40,7 +40,7 @@ sealed partial class SettingsWindow : Window
     /// <summary>Relit la page affichée.</summary>
     void Refresh()
     {
-        Native.Guard(new WindowInteropHelper(this).EnsureHandle(), _s.Config.Zones.Exists(z => z.Private)); // ces pages nomment les zones discrètes et leur contenu
+        _s.Protect(this);
         if (NavRules.IsChecked == true) ListRules(); else if (NavContexts.IsChecked == true) ListContexts(); else if (NavHistory.IsChecked == true) ListPast(); else if (NavClean.IsChecked == true) Scan();
     }
 

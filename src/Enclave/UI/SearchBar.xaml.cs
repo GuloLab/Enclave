@@ -19,7 +19,7 @@ sealed partial class SearchBar : Window
         _s = s; InitializeComponent(); Handle = new WindowInteropHelper(this).EnsureHandle();
         Native.SetWindowLongPtr(Handle, Native.EXSTYLE, Native.GetWindowLongPtr(Handle, Native.EXSTYLE) | Native.EX_TOOLWINDOW); int round = 2; Native.DwmSetWindowAttribute(Handle, 33, ref round, 4);
         Native.SetWindowPos(Handle, Native.TOPMOST, (int)(m.Bounds.X + (m.Bounds.W - 560 * m.Scale) / 2), (int)(m.Bounds.Y + m.Bounds.H * 0.12), 0, 0, Native.NOSIZE | Native.NOACTIVATE);
-        if (s.Config.Zones.Exists(z => z.Private)) Native.Guard(Handle, true); // ses résultats nomment aussi le contenu des zones discrètes
+        s.Protect(this);
         Loaded += (_, _) => Query.Focus(); PreviewKeyDown += Key; Deactivated += (_, _) => Dispatcher.BeginInvoke(() => { if (_s.IsVeil(Native.GetForegroundWindow())) _s.EndPeek(true); }); // clic à côté des zones
     }
     void Typed(object s, TextChangedEventArgs e) => Search();

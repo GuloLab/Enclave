@@ -96,7 +96,9 @@ sealed class Session : IDisposable
         action(); if (files is null && Store.Write(Config) == before) return;
         History.Push(new(label, before, files?.Undo, files?.Done)); Changed();
     }
-    void Changed() { _save.Stop(); _save.Start(); ShowNativeIfNeeded(); Render(); }
+    void Changed() { _save.Stop(); _save.Start(); ShowNativeIfNeeded(); foreach (Window w in Application.Current.Windows) if (w is SettingsWindow or SearchBar or QueryWindow) Protect(w); Render(); }
+    /// <summary>Cache des captures une fenêtre qui nomme les zones ou leur contenu, tant qu'une zone discrète existe.</summary>
+    public void Protect(Window w) { Native.Guard(new WindowInteropHelper(w).EnsureHandle(), Config.Zones.Exists(z => z.Private)); (w as QueryWindow)?.Retitle(); }
     void ShowNativeIfNeeded() { bool want = Config.Zones.Count == 0; if (want == File.Exists(Marker)) ShowNative(want); }
 
     public async void Undo()

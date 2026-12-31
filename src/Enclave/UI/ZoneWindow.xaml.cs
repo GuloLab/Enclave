@@ -57,7 +57,12 @@ sealed partial class ZoneWindow : Window
         if (_grip == 0) Go(same && IsVisible && _now.W > 0);
     }
     /// <summary>Une infobulle est une autre fenêtre : visible dans les captures d'une zone discrète, et posée sur la carte ouverte. L'événement ne remonte pas, d'où l'écoute sur toute la classe.</summary>
-    static ZoneWindow() => EventManager.RegisterClassHandler(typeof(FrameworkElement), ToolTipService.ToolTipOpeningEvent, new ToolTipEventHandler((s, e) => { if (GetWindow((DependencyObject)s) is ZoneWindow w && (((w._busy || Fresh) && s is not MenuItem) || Note.Shown || (w._secret && s != w.PrivateGlyph))) e.Handled = true; }));
+    static ZoneWindow()
+    {
+        EventManager.RegisterClassHandler(typeof(ToolTip), System.Windows.Controls.ToolTip.OpenedEvent, new RoutedEventHandler((s, _) => _tip = (ToolTip)s));
+        EventManager.RegisterClassHandler(typeof(FrameworkElement), ToolTipService.ToolTipOpeningEvent, new ToolTipEventHandler((s, e) => { if (GetWindow((DependencyObject)s) is ZoneWindow w && (((w._busy || Fresh) && s is not MenuItem) || Note.Shown || (w._secret && s != w.PrivateGlyph))) e.Handled = true; }));
+    }
+    static ToolTip? _tip;
     /// <summary>Lancement tout récent. Ouvrir une fenêtre fige alors parfois l'interface de 200 à 900 ms, le temps que Windows réponde : pas d'infobulle, le pointeur était là par hasard.</summary>
     static bool Fresh => Environment.TickCount64 - Born < 5000;
     static readonly long Born = Environment.TickCount64;
@@ -65,6 +70,7 @@ sealed partial class ZoneWindow : Window
     void Protect(bool on)
     {
         if (on == _secret) return;
+        if (on) _tip?.IsOpen = false; // ouverte avant, elle resterait dans les captures
         _secret = on; if (on) _guarded = Native.Guard(Handle, true); else { var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) }; t.Tick += (_, _) => { t.Stop(); if (!_secret) Native.Guard(Handle, false); }; t.Start(); } // attendre que l'ancien contenu ait quitté l'écran
         PrivateGlyph.Visibility = Dashes.Visibility = on ? Visibility.Visible : Visibility.Collapsed; if (!on) return;
         PrivateGlyph.Text = _guarded ? (string)FindResource("Glyph.PrivateZone") : "\uE7BA"; PrivateGlyph.SetResourceReference(TextBlock.ForegroundProperty, _guarded ? "ZoneMutedBrush" : "WarningBrush"); var hint = L.T(_guarded ? "PrivateHint" : "PrivateFailed"); PrivateGlyph.ToolTip = hint; System.Windows.Automation.AutomationProperties.SetName(PrivateGlyph, hint);

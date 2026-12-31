@@ -19,6 +19,7 @@ static class Native
     public delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hwnd, int obj, int child, uint thread, uint time);
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct MONITORINFOEX { public int Size; public RECT Monitor, Work; public uint Flags; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Device; }
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct DISPLAY_DEVICE { public int Size; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Text; public uint Flags; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Id; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Key; }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct SHELLEXECUTEINFO { public int Size; public uint Mask; public IntPtr Hwnd; public string? Verb, File, Parameters, Directory; public int Show; public IntPtr App, IdList; public string? Class; public IntPtr Key; public uint HotKey; public IntPtr Icon, Process; }
     [StructLayout(LayoutKind.Sequential)] public struct RAWINPUTDEVICE { public ushort Page, Usage; public uint Flags; public IntPtr Target; }
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     public struct NOTIFYICONDATA
@@ -89,6 +90,7 @@ static class Native
     [DllImport("shell32", CharSet = CharSet.Unicode, PreserveSig = false)] public static extern void SHCreateItemFromParsingName(string p, IntPtr bc, in Guid iid, [MarshalAs(UnmanagedType.IUnknown)] out object o);
     [DllImport("shell32", CharSet = CharSet.Unicode, PreserveSig = false)] public static extern void SHGetKnownFolderPath(in Guid id, uint f, IntPtr token, [MarshalAs(UnmanagedType.LPWStr)] out string path);
     [DllImport("shell32", CharSet = CharSet.Unicode)] public static extern int SHParseDisplayName(string n, IntPtr bc, out IntPtr pidl, uint f, out uint attr);
+    [DllImport("shell32", CharSet = CharSet.Unicode)] public static extern bool ShellExecuteEx(ref SHELLEXECUTEINFO i);
     [DllImport("shell32", PreserveSig = false)] public static extern void SHCreateShellItemArrayFromIDLists(uint n, [In] IntPtr[] pidls, [MarshalAs(UnmanagedType.IUnknown)] out object o);
 
     public const uint NOSIZE = 1, NOMOVE = 2, NOZORDER = 4, NOACTIVATE = 0x10;

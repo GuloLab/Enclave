@@ -58,10 +58,12 @@ sealed class QueryWindow : Window
         s.Reloaded += Build; Closing += (_, _) => Keyboard.ClearFocus(); Closed += (_, _) => s.Reloaded -= Build; PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); }; Build();
     }
     Zone? Zone => _s.Config.Zones.Find(z => z.Id == _id && z.Query != null);
+    /// <summary>Le titre d'une zone discrète reste tu : la barre des tâches le montrerait dans une capture.</summary>
+    public void Retitle() { if (Zone is { } z) Title = z.Private ? L.T("MenuQuery") : L.T("QueryTitle", z.Title); }
     void Build()
     {
         if (Zone is not { } z) { Close(); return; }
-        Title = L.T("QueryTitle", z.Title); var p = new StackPanel { Margin = new(24, 20, 12, 14) }; void Edit(Action a) => _s.Modify(L.T("DoQuery", z.Title), a);
+        _s.Protect(this); var p = new StackPanel { Margin = new(24, 20, 12, 14) }; void Edit(Action a) => _s.Modify(L.T("DoQuery", z.Title), a);
         var path = new TextBlock { Text = z.Query!.Folder, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center }; path.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
         var pick = new Button { Content = L.T("Choose"), Margin = new(12, 0, 12, 0) }; pick.Click += (_, _) => { if (Session.AskFolder(z.Query.Folder) is { } d) { Edit(() => z.Query.Folder = d); path.Text = d; } }; DockPanel.SetDock(pick, Dock.Right);
         var row = new DockPanel { Margin = new(0, 0, 0, 12) }; row.Children.Add(pick); row.Children.Add(path); p.Children.Add(row);

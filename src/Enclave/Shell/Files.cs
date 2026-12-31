@@ -1,6 +1,7 @@
-using System.Diagnostics;
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
+using System.Windows;
 namespace Enclave.Shell;
 
 /// <summary>Résultat d'une opération : les couples ancien et nouveau chemin, et comment tout remettre comme avant.</summary>
@@ -69,10 +70,14 @@ static class Files
     }
 
     /// <summary>Ouvre un élément comme un double-clic. Hors du thread d'interface : une cible absente peut prendre 20 s.</summary>
+    /// <remarks>Par identifiant, jamais par chemin : pour un chemin sans extension, comme le dossier « Factures », Windows lancerait d'abord Factures.exe posé à côté.</remarks>
     public static void Open(string key) => new Thread(() =>
     {
-        try { Process.Start(new ProcessStartInfo(key.StartsWith("::", StringComparison.Ordinal) ? "shell:" + key : key) { UseShellExecute = true, ErrorDialog = true, WorkingDirectory = Path.GetDirectoryName(key) ?? "" })?.Dispose(); }
-        catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException or InvalidOperationException) { } // Windows a déjà affiché l'erreur
+        int hr = Native.SHParseDisplayName(key, 0, out var id, 0, out _);
+        if (hr < 0) { MessageBox.Show($"{key}\n\n{new Win32Exception(hr).Message}", "Enclave"); return; }
+        const uint byId = 4, wait = 0x100; // wait : ce thread se termine aussitôt après
+        var i = new Native.SHELLEXECUTEINFO { Size = Marshal.SizeOf<Native.SHELLEXECUTEINFO>(), Mask = byId | wait, IdList = id, Directory = Path.GetDirectoryName(key), Show = 1 };
+        Native.ShellExecuteEx(ref i); Marshal.FreeCoTaskMem(id); // en cas d'échec, Windows a déjà affiché l'erreur
     }) { IsBackground = true, Name = "Enclave ouverture" }.StartSta();
     static void StartSta(this Thread t) { t.SetApartmentState(ApartmentState.STA); t.Start(); }
 }
