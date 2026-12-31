@@ -5,3 +5,6 @@ obj/
 
 # Sauvegarde du bureau réel (liste des raccourcis personnels)
 spike/backup/
+
+# Version à télécharger, fabriquée par Pack.ps1
+/publish/

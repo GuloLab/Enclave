@@ -3,9 +3,19 @@
 <h1 align="center">Enclave</h1>
 
 <p align="center"><b>Range les icônes du bureau Windows dans des zones, et ne les bouge jamais sans toi.</b><br>
-Pour Windows 11, compatible Windows 10 22H2. En français, local, sans compte ni suivi.</p>
+Pour Windows 11. Prévu aussi pour Windows 10 22H2, pas encore essayé. En français, local, sans compte ni suivi.</p>
 
-> **Première version (0.1).** Le code est complet et testé en machine virtuelle, mais il n'y a pas encore de version prête à télécharger : il faut le compiler.
+> **Première version (0.1).** Testée en machine virtuelle, pas encore sur de vrais PC. Si quelque chose cloche, [dis-le ici](https://github.com/GuloLab/Enclave/issues).
+
+## L'essayer
+
+1. [Télécharge l'archive](https://github.com/GuloLab/Enclave/releases/latest) (Windows 64 bits, rien d'autre à installer) et décompresse-la dans un dossier que tu garderas, par exemple `Documents`.
+2. Lance `Enclave.exe`. Le programme n'est pas signé : si Windows affiche « Windows a protégé votre ordinateur », choisis *Informations complémentaires*, puis *Exécuter quand même*.
+3. Enclave propose un premier rangement. Rien ne change sur le bureau tant que tu n'as pas accepté.
+
+Si le **Contrôle intelligent des applications** de Windows est activé, il bloque les programmes non signés sans permettre d'exception : cette version ne s'y lancera pas.
+
+**Pour l'enlever** : décoche *Démarrer avec Windows* dans les réglages si tu l'avais coché, quitte Enclave depuis son icône près de l'horloge, puis supprime son dossier. Les icônes du bureau reviennent, tes fichiers n'ont pas bougé. Les réglages restent dans `%LOCALAPPDATA%\Enclave`, à supprimer aussi si tu ne comptes pas revenir.
 
 ## Ce qu'il fait
 
@@ -36,7 +46,7 @@ dotnet build src\Enclave\Enclave.csproj -c Release
 .\src\Enclave\bin\Release\net10.0-windows\Enclave.exe
 ```
 
-Les réglages et la disposition sont dans `%LOCALAPPDATA%\Enclave`. Fermer Enclave depuis son icône près de l'horloge rend les icônes du bureau à Windows.
+`.\Pack.ps1` fabrique l'archive à télécharger dans `publish\`.
 
 ## Tests
 

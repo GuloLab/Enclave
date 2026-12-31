@@ -133,6 +133,17 @@ Dossier `%LOCALAPPDATA%\Enclave` (ou `--config <dossier>`) :
 
 Fenêtre opaque qui peint une copie réduite et floutée du fond d'écran, puis les voiles de `ThemeTokens.xaml`. Rendu logiciel : 88 Mo de mémoire privée au lieu de 149 pendant la phase 0.
 
+## Version à télécharger
+
+`Pack.ps1` fabrique une archive d'un seul exécutable, .NET compris : rien à installer. Au premier lancement, .NET dépose ses bibliothèques natives dans `%TEMP%\.net\Enclave`. Le script embarque le .NET 10 le plus récent installé sur la machine, car le SDK peut avoir un correctif de sécurité de retard. **Un correctif de .NET n'arrive donc chez l'utilisateur qu'avec une nouvelle archive.**
+
+| Mesuré en VM, 9 lancements de chaque | Zones affichées (médiane) | Mémoire privée, programme et gardien |
+|---|---|---|
+| Archive (code précompilé) | 613 ms | 43 + 13 Mo |
+| Compilation ordinaire | 1 035 ms | 39 + 8 Mo |
+
+L'exécutable n'est pas compressé : l'archive pèse 59 Mo dans les deux cas, et chaque démarrage paierait la décompression. `tests/vm/guest/paquet.ps1` rejoue le parcours d'un visiteur : archive venue d'Internet, avertissement de Windows, premier lancement, suppression.
+
 ## Choix écartés
 
 | Écarté | Raison |
