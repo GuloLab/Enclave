@@ -100,12 +100,13 @@ sealed partial class ZoneWindow : Window
 
     // ---- Apparence ----
 
-    void Dress()
+    /// <param name="live">Opacité montrée sans être enregistrée, pendant que le curseur bouge.</param>
+    void Dress(double? live = null)
     {
         bool plain = SystemParameters.HighContrast, dark = ((Color)FindResource("WindowColor")).R < 128;
         Color? tint = !plain && _z.Tint != null && TryFindResource($"ZoneTint.{(dark ? "Dark" : "Light")}.{_z.Tint}") is Color t ? t : null; var paint = tint is { } c ? new SolidColorBrush(c) : null;
         Wash.Fill = TintBar.Fill = paint; Wash.Visibility = TintBar.Visibility = paint is null ? Visibility.Collapsed : Visibility.Visible;
-        if (_z.Opacity is { } o && !plain) { var s = (Color)FindResource("ZoneBodyScrimColor"); s.A = (byte)(Math.Clamp(o, 0.62, 1) * 255); Scrim.Fill = new SolidColorBrush(s); } else Scrim.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "ZoneBodyScrimBrush");
+        if ((live ?? _z.Opacity) is { } o && !plain) { var s = (Color)FindResource("ZoneBodyScrimColor"); s.A = (byte)(Math.Clamp(o, 0.62, 1) * 255); Scrim.Fill = new SolidColorBrush(s); } else Scrim.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "ZoneBodyScrimBrush");
         if (_z.TintIcons && !plain) { Resources["IconTintBrush"] = new SolidColorBrush(tint ?? (Color)FindResource("AccentColor")) { Opacity = 0.55 }; Resources["IconTintShown"] = Visibility.Visible; } else { Resources.Remove("IconTintBrush"); Resources.Remove("IconTintShown"); }
         Columns.Visibility = _z.View == View.Details ? Visibility.Visible : Visibility.Collapsed;
         foreach (Button b in Columns.Children) b.FontWeight = _z.Order.ToString() == (string)b.Tag ? FontWeights.SemiBold : FontWeights.Normal;
@@ -339,6 +340,17 @@ sealed partial class ZoneWindow : Window
         _busy = true; _s.Source = _z;
         try { DragDrop.DoDragDrop(List, Session.Data(items), DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link); if (_z.Basket != null) _s.Leaving(items.Select(i => i.Key), _z); } finally { _busy = false; _s.Source = null; }
     }
+    /// <summary>Curseur d'opacité, au pour cent près : à la souris, ou avec les flèches gauche et droite.</summary>
+    MenuItem OpacityBar(Action<double> moved)
+    {
+        var bar = new Slider { Minimum = (double)FindResource("Size.ZoneMinOpacity") * 100, Maximum = 100, TickFrequency = 1, IsSnapToTickEnabled = true, IsMoveToPointEnabled = true, Focusable = false, Width = 128, Value = Math.Round((_z.Opacity ?? ((Color)FindResource("ZoneBodyScrimColor")).A / 255.0) * 100) };
+        var text = new TextBlock { Width = 44, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center }; var row = new StackPanel { Orientation = Orientation.Horizontal }; row.Children.Add(bar); row.Children.Add(text);
+        var i = new MenuItem { Header = row, StaysOpenOnClick = true }; System.Windows.Automation.AutomationProperties.SetName(bar, L.T("MenuOpacity"));
+        void Tell() { text.Text = L.T("Percent", bar.Value); System.Windows.Automation.AutomationProperties.SetName(i, $"{L.T("MenuOpacity")} {text.Text}"); }
+        Tell(); bar.ValueChanged += (_, _) => { Tell(); moved(bar.Value / 100); };
+        i.PreviewKeyDown += (_, e) => { if (e.Key is Key.Left or Key.Right) { e.Handled = true; bar.Value += e.Key == Key.Left ? -1 : 1; } };
+        return i;
+    }
     void ZoneMenu(Point px)
     {
         MenuItem Sub(string text, IEnumerable<MenuItem> items) { var i = new MenuItem { Header = text }; foreach (var x in items) i.Items.Add(x); i.IsEnabled = i.Items.Count > 0; return i; }
@@ -355,7 +367,10 @@ sealed partial class ZoneWindow : Window
             var i = Item(L.T(t.Item2), () => Look(() => _z.Tint = t.Item1), check: _z.Tint == t.Item1); if (TryFindResource($"ZoneTint.{(((Color)FindResource("WindowColor")).R < 128 ? "Dark" : "Light")}.{t.Item1}") is Color c) i.Icon = new System.Windows.Shapes.Rectangle { Width = 12, Height = 12, RadiusX = 3, RadiusY = 3, Fill = new SolidColorBrush(c) }; return i;
         });
         m.Items.Add(Sub(L.T("MenuTint"), tints.Append(Item(L.T("TintIcons"), () => Look(() => _z.TintIcons = !_z.TintIcons), check: _z.TintIcons))));
-        m.Items.Add(Sub(L.T("MenuOpacity"), new double?[] { null, 0.62, 0.75, 0.9, 1 }.Select(o => Item(o is { } v ? L.T("Percent", v * 100) : L.T("OpacityAuto"), () => Look(() => _z.Opacity = o), check: _z.Opacity == o))));
+        double? free = null; // posée par le curseur, enregistrée à la fermeture du menu : un seul Ctrl+Z pour tout le réglage
+        var opacity = Sub(L.T("MenuOpacity"), new double?[] { null, 0.62, 0.75, 0.9, 1 }.Select(o => Item(o is { } v ? L.T("Percent", v * 100) : L.T("OpacityAuto"), () => { free = null; Dress(); Look(() => _z.Opacity = o); }, check: _z.Opacity == o)));
+        opacity.Items.Add(OpacityBar(v => { free = v; Dress(v); foreach (MenuItem i in opacity.Items) i.IsChecked = false; }));
+        m.Items.Add(opacity); m.Closed += (_, _) => { if (free is { } v) Look(() => _z.Opacity = v); };
         m.Items.Add(new Separator());
         m.Items.Add(Sub(L.T("MenuMerge"), _s.Config.Fronts().Where(z => !_tabs.Contains(z)).Select(z => Item(z.Title, () => _s.Merge(_z, z)))));
         if (_tabs.Count > 1) m.Items.Add(Item(L.T("MenuSplit"), () => _s.Split(_z, null)));
