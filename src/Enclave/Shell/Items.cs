@@ -187,8 +187,10 @@ sealed class IconLoader
         // Jamais de miniature pour un fichier présent seulement en ligne : elle le téléchargerait.
         if (!key.StartsWith("::", StringComparison.Ordinal) && !key.StartsWith(@"\\", StringComparison.Ordinal)) { int a = (int)File.GetAttributes(key); if ((a & (0x1000 | 0x40000 | 0x400000)) != 0) f = iconOnly; }
         var fab = (IShellItemImageFactory)Clsid.Item(key);
-        if (fab.GetImage(new SIZE { W = size, H = size }, f, out var hbm) < 0 && fab.GetImage(new SIZE { W = size, H = size }, iconOnly, out hbm) < 0) return null;
+        if (Get(f, out var hbm) < 0 && Get(iconOnly, out hbm) < 0) return null;
         try { var b = System.Windows.Interop.Imaging.CreateBitmapSourceFromHBitmap(hbm, 0, System.Windows.Int32Rect.Empty, System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions()); b.Freeze(); return b; }
         finally { Native.DeleteObject(hbm); }
+        // Juste après un lancement, Windows répond parfois « pas encore prêt » (E_PENDING) à la première demande : sans nouvel essai, l'icône resterait vide.
+        int Get(uint how, out IntPtr bmp) { int hr, tries = 0; while ((hr = fab.GetImage(new SIZE { W = size, H = size }, how, out bmp)) == unchecked((int)0x8000000A) && tries++ < 10) Thread.Sleep(50 * tries); return hr; }
     }
 }
