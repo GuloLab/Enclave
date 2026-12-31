@@ -5,6 +5,11 @@
 <p align="center"><b>Range les icônes du bureau Windows dans des zones, et ne les bouge jamais sans toi.</b><br>
 Pour Windows 11. Prévu aussi pour Windows 10 22H2, pas encore essayé. En français, local, sans compte ni suivi.</p>
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/captures/bureau-sombre.png">
+  <img src="assets/captures/bureau-clair.png" alt="Un bureau Windows rangé en zones : Travail, Outils, Personnel, À trier, Photos, Projets et un panier">
+</picture>
+
 > **Première version (0.1).** Testée en machine virtuelle, pas encore sur de vrais PC. Si quelque chose cloche, [dis-le ici](https://github.com/GuloLab/Enclave/issues).
 
 ## L'essayer
@@ -31,6 +36,15 @@ Si le **Contrôle intelligent des applications** de Windows est activé, il bloq
 - **Ménage** : raccourcis cassés, doublons et fichiers oubliés. Rien n'est coché d'avance.
 - **Ctrl+Z** partout, même après un redémarrage pour les actions sur les zones.
 
+## En images
+
+| | |
+|---|---|
+| ![Peek : les zones passent devant un document et la recherche trouve deux fichiers](assets/captures/peek-clair.png)<br>**Peek** cherche dans toutes les zones, par-dessus tes fenêtres. | ![Une règle montre les deux fichiers qui changeraient de zone](assets/captures/regles-clair.png)<br>**Une règle** montre son effet avant d'être appliquée. |
+| ![Trois vignettes du bureau et l'aperçu de celle qui est choisie](assets/captures/dispositions-clair.png)<br>**Les dispositions** passées se voient avant de revenir. | ![Une boîte Enregistrer avec, dessous, les dossiers des zones](assets/captures/boite-clair.png)<br>**Enregistrer** dans le dossier d'une zone, en un clic. |
+
+Bureau de démonstration, fichiers fictifs. Le **[guide d'utilisation](docs/GUIDE.md)** montre le reste, fonction par fonction.
+
 ## Ce qu'il ne fait pas
 
 - Les fichiers restent dans leur dossier : ranger un élément du bureau dans une zone ne le déplace pas, et supprimer une zone ne supprime aucun fichier.
@@ -52,10 +66,11 @@ dotnet build src\Enclave\Enclave.csproj -c Release
 
 - Logique : `dotnet run --project tests\Enclave.Tests`
 - Bureau réel, souris et clavier : scénarios dans Windows Sandbox, sans rien afficher sur ta machine. Exemple : `tests\vm\Test.ps1 phase1a -Out C:\resultats`
+- Images de cette page : `tests\vm\Test.ps1 captures -Out C:\resultats` les refait toutes, en clair et en sombre
 
 ## Documents
 
-[Produit](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Plan et mesures](docs/PLAN.md) · [Feuille de route](docs/ROADMAP.md) · [Concurrence](docs/AUDIT-CONCURRENCE.md) · [Direction artistique](DESIGN.md)
+[Guide](docs/GUIDE.md) · [Produit](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Plan et mesures](docs/PLAN.md) · [Feuille de route](docs/ROADMAP.md) · [Concurrence](docs/AUDIT-CONCURRENCE.md) · [Direction artistique](DESIGN.md)
 
 ## Licence
 
