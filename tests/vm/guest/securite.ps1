@@ -10,10 +10,10 @@ function Ouvre($name, $dir) { $ms = Wait-For { (Dossiers) -contains $dir -or (Pi
 function Deux($zone, $item) { $i = Item $zone $item; [U]::Click($i.Cx, $i.Cy, 2, $false) }
 
 $script:Cfg = 'C:\cfg'; New-Item -ItemType Directory C:\cfg, C:\traces, C:\Partage\Compta, C:\Secret, "$Desk\Factures", "$Desk\Projet v1.2" | Out-Null; $d = $Desk -replace '\\', '\\'
-Add-Type -OutputType WindowsApplication -OutputAssembly C:\traces.exe -TypeDefinition 'class P { static void Main() { System.IO.File.WriteAllText("C:\\traces\\piege-" + System.IO.Path.GetFileNameWithoutExtension(System.Reflection.Assembly.GetExecutingAssembly().Location) + ".txt", ""); } }'
-"$Desk\Factures.exe", "$Desk\Projet v1.2.exe", 'C:\Partage\Compta.exe', 'C:\Partage\absent.exe' | ForEach-Object { Copy-Item C:\traces.exe $_; (Get-Item $_).Attributes = 'Hidden' }
+Add-Type -OutputType WindowsApplication -OutputAssembly "$env:TEMP\traces.exe" -TypeDefinition 'class P { static void Main() { System.IO.File.WriteAllText("C:\\traces\\piege-" + System.IO.Path.GetFileNameWithoutExtension(System.Reflection.Assembly.GetExecutingAssembly().Location) + ".txt", ""); } }'
+"$Desk\Factures.exe", "$Desk\Projet v1.2.exe", 'C:\Partage\Compta.exe', 'C:\Partage\absent.exe' | ForEach-Object { Copy-Item "$env:TEMP\traces.exe" $_; (Get-Item $_).Attributes = 'Hidden' }
 Set-Content "$Desk\LISEZMOI" 'texte'; Set-Content "$Desk\LISEZMOI.cmd" '@echo piege> C:\traces\piege-LISEZMOI.txt'; (Get-Item "$Desk\LISEZMOI.cmd" -Force).Attributes = 'Hidden'
-Copy-Item C:\traces.exe "$Desk\telecharge.exe"; Set-Content "$Desk\telecharge.exe" -Stream Zone.Identifier "[ZoneTransfer]`r`nZoneId=3"; Set-Content "$Desk\outil.cmd" '@cd > C:\traces\outil.txt'; Set-Content C:\Secret\plan.txt p; $sh = New-Object -ComObject WScript.Shell; $k = $sh.CreateShortcut("$Desk\lien.lnk"); $k.TargetPath = "$Desk\outil.cmd"; $k.WorkingDirectory = 'C:\Secret'; $k.Save()
+Copy-Item "$env:TEMP\traces.exe" "$Desk\telecharge.exe"; Set-Content "$Desk\telecharge.exe" -Stream Zone.Identifier "[ZoneTransfer]`r`nZoneId=3"; Set-Content "$Desk\outil.cmd" '@cd > C:\traces\outil.txt'; Set-Content C:\Secret\plan.txt p; $sh = New-Object -ComObject WScript.Shell; $k = $sh.CreateShortcut("$Desk\lien.lnk"); $k.TargetPath = "$Desk\outil.cmd"; $k.WorkingDirectory = 'C:\Secret'; $k.Save()
 @"
 {"version":1,"welcomed":true,"settings":{"theme":"dark"},"zones":[
 {"id":"11111111-1111-1111-1111-111111111111","title":"À trier","isInbox":true,"monitorId":"","dx":40,"dy":40,"w":420,"h":300,"items":[]},
@@ -41,7 +41,7 @@ Say '# captures'
 $r = Settings 'Contextes'; $x = Zone-Menu 'Licenciements' 'Modifier la recherche…'; $q = Zones | Where-Object Title -like 'Recherche de*'
 T 'sans zone discrète, tout reste capturable' ((Affinity $r) -eq 0 -and (Affinity $q) -eq 0 -and $q.Title -like '*Licenciements*') "réglages $(Affinity $r), recherche $(Affinity $q), « $($q.Title) »"
 $x = Zone-Menu 'Licenciements' 'Cacher des captures d''écran'; Start-Sleep 1; Shot '5-discrete.png'; $n = ([U]::Of($App.Id) | Where-Object H -eq $q.H).Title
-$b = @([U]::Of($App.Id) | Where-Object { $_.Visible -and $_.Title -eq '' -and $_.Class -like 'HwndWrapper*' -and $_.Ht -gt 10 -and $_.Ht -lt 60 }); T 'l''infobulle du titre, déjà ouverte, se ferme' ($b.Count -eq 0) (($b | ForEach-Object { At $_ }) -join ' ; ')
+$b = @([U]::Of($App.Id) | Where-Object { $_.Visible -and $_.Title -eq '' -and ($_.Class -like 'HwndWrapper*' -or $_.Class -like 'Enclave.*') -and $_.Ht -gt 10 -and $_.Ht -lt 60 }); T 'l''infobulle du titre, déjà ouverte, se ferme' ($b.Count -eq 0) (($b | ForEach-Object { At $_ }) -join ' ; ')
 T 'réglages déjà ouverts : protégés' ((Affinity $r) -eq 17) (Affinity $r); T 'fenêtre de recherche déjà ouverte : protégée' ((Affinity $q) -eq 17) (Affinity $q); T 'et son titre ne nomme plus la zone' ($n -and $n -notlike '*Licenciements*') $n
 Close-Win $q; $x = Zone-Menu 'Licenciements' 'Modifier la recherche…'; $q = Zones | Where-Object { $_.Title -match 'recherche' -and $_.Title -notmatch '^Rechercher' } | Select-Object -First 1; T 'rouverte : protégée, sans le nom de la zone' ((Affinity $q) -eq 17 -and $q.Title -notlike '*Licenciements*') "$(Affinity $q), « $($q.Title) »"
 $x = Zone-Menu 'Licenciements' 'Cacher des captures d''écran'; Start-Sleep 1; T 'zone redevenue ordinaire : tout redevient capturable' ((Affinity $r) -eq 0 -and (Affinity $q) -eq 0) "réglages $(Affinity $r), recherche $(Affinity $q)"; Close-Win $q; Close-Win $r

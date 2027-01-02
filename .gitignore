@@ -8,3 +8,7 @@ spike/backup/
 
 # Version à télécharger, fabriquée par Pack.ps1
 /publish/
+
+# Build et paquets Rust (fabriqués par rust/Pack-Rust.ps1)
+/rust/target/
+/rust/publish/

@@ -1,6 +1,11 @@
 ﻿# Outils des scénarios : souris et clavier simulés, relevé des fenêtres, vérifications.
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+try {
+  [void][Windows.Automation.AutomationElement]::RootElement
+  $uiaProv = [Reflection.Assembly]::LoadWithPartialName('UIAutomationClientsideProviders')
+  if ($uiaProv) { [Windows.Automation.ClientSettings]::RegisterClientSideProviderAssembly($uiaProv.GetName()) }
+} catch {}
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Runtime.InteropServices; using System.Text; using System.Threading;
 public class Win { public IntPtr H; public string Title, Class; public int X, Y, W, Ht; public bool Visible; }
@@ -37,7 +42,7 @@ $script:Good = 0; $script:Bad = 0; $Exe = 'C:\app\Enclave.exe'; $Desk = [Environ
 function T($name, $ok, $detail = '') { if ($ok) { $script:Good++; Say "ok     $name  $detail" } else { $script:Bad++; Say "ECHEC  $name  $detail"; if ($script:App -and -not $script:App.HasExited) { $v = [U]::Of($script:App.Id) | Where-Object Visible; $k = $v | Select-Object -First 1; if ($k) { Say ("       réponse en {0:F0} ms ; fenêtres : {1}" -f [U]::Hang($k.H, 100), (($v | ForEach-Object { "$($_.Title) $(At $_)" }) -join ' ; ')); Say "       devant : $([U]::Name([U]::GetForegroundWindow()))" } }; Shot ("echec-{0:D2}.png" -f $script:Bad) } }
 function Wait-For([scriptblock]$c, $ms = 5000) { $s = [Diagnostics.Stopwatch]::StartNew(); while ($s.ElapsedMilliseconds -lt $ms) { if (& $c) { return [int]$s.ElapsedMilliseconds }; Start-Sleep -Milliseconds 40 }; -1 }
 function Start-Enclave([string[]]$more = @()) { $script:App = Start-Process $Exe -ArgumentList (@('--config', $script:Cfg) + $more) -PassThru; $script:App.Handle | Out-Null }
-function Zones { @([U]::Of($script:App.Id) | Where-Object { $_.Class -like 'HwndWrapper*' -and $_.Visible -and $_.W -gt 60 -and $_.X -gt -10000 }) }
+function Zones { @([U]::Of($script:App.Id) | Where-Object { ($_.Class -like 'HwndWrapper*' -or $_.Class -like 'Enclave.*') -and $_.Visible -and $_.W -gt 60 -and $_.X -gt -10000 }) }
 function Zone($title) { Zones | Where-Object Title -eq $title | Select-Object -First 1 }
 function Items($win) { if (-not $win) { return }; $c = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::ListItem); @([Windows.Automation.AutomationElement]::FromHandle($win.H).FindAll('Descendants', $c) | Where-Object { -not $_.Current.BoundingRectangle.IsEmpty } | ForEach-Object { $r = $_.Current.BoundingRectangle; [pscustomobject]@{ Name = $_.Current.Name; X = $r.X; Y = $r.Y; Cx = [int]($r.X + $r.Width / 2); Cy = [int]($r.Y + 24) } }) }
 function Item($zone, $name) { Items (Zone $zone) | Where-Object Name -eq $name | Select-Object -First 1 }
@@ -50,7 +55,33 @@ function At($w) { "$($w.X),$($w.Y) $($w.W)x$($w.Ht)" }
 # Fenêtre ordinaire qui couvre presque tout l'écran.
 function Cover($exe = 'powershell') { $p = Start-Process $exe -ArgumentList '-NoProfile -WindowStyle Hidden -Command "Add-Type -AssemblyName System.Windows.Forms; $f = New-Object Windows.Forms.Form; $f.Text = ''Couverture''; $f.StartPosition = ''Manual''; $f.Left = 20; $f.Top = 0; $f.Width = 2700; $f.Height = 1040; [Windows.Forms.Application]::Run($f)"' -PassThru; Wait-For { @([U]::Of($p.Id) | Where-Object { $_.Title -eq 'Couverture' -and $_.Visible }).Count } 15000 | Out-Null; Start-Sleep 1; $f = [U]::Of($p.Id) | Where-Object Title -eq 'Couverture' | Select-Object -First 1; [U]::Click($f.X + 300, $f.Y + 15, 1, $false); Start-Sleep -Milliseconds 300; $p }
 # Clique un élément nommé dans n'importe quelle fenêtre visible d'Enclave.
-function Hit($name) { $c = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $name; foreach ($w in [U]::Of($script:App.Id) | Where-Object Visible) { foreach ($e in [Windows.Automation.AutomationElement]::FromHandle($w.H).FindAll('Subtree', $c)) { foreach ($p in $e.GetSupportedPatterns()) { $k = $p.ProgrammaticName; $o = $e.GetCurrentPattern($p); if ($k -like 'Invoke*') { $o.Invoke(); return $true }; if ($k -like 'Toggle*') { $o.Toggle(); return $true }; if ($k -like 'SelectionItem*') { $o.Select(); return $true }; if ($k -like 'ExpandCollapse*') { $o.Expand(); return $true } } } }; $false }
+function Hit($name) {
+  $names = @($name)
+  if ($name -like "*$([char]0x2026)*") { $names += ($name -replace [char]0x2026, '.') }
+  foreach ($nm in $names) {
+    $c = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $nm
+    foreach ($w in [U]::Of($script:App.Id) | Where-Object Visible) {
+      try {
+        $root = [Windows.Automation.AutomationElement]::FromHandle($w.H)
+        foreach ($e in $root.FindAll('Subtree', $c)) {
+          if ($w.Class -eq '#32768' -and -not $e.Current.BoundingRectangle.IsEmpty) {
+            $r = $e.Current.BoundingRectangle
+            [U]::Click([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2), 1, $false)
+            return $true
+          }
+          foreach ($p in $e.GetSupportedPatterns()) {
+            $k = $p.ProgrammaticName; $o = $e.GetCurrentPattern($p)
+            if ($k -like 'Invoke*') { $o.Invoke(); return $true }
+            if ($k -like 'Toggle*') { $o.Toggle(); return $true }
+            if ($k -like 'SelectionItem*') { $o.Select(); return $true }
+            if ($k -like 'ExpandCollapse*') { $o.Expand(); return $true }
+          }
+        }
+      } catch {}
+    }
+  }
+  $false
+}
 function Zone-Menu($title, $entry, $sub = '') { $w = Zone $title; [U]::Click($w.X + 120, $w.Y + 16, 1, $true); Start-Sleep -Milliseconds 700; $r = Hit $entry; if ($sub) { Start-Sleep -Milliseconds 700; $r = Hit $sub }; Start-Sleep 1; $r }
 # Élément nommé d'une fenêtre, avec son centre.
 function El($win, $name) { if (-not $win) { return }; $c = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $name; $e = @([Windows.Automation.AutomationElement]::FromHandle($win.H).FindAll('Descendants', $c)) | Sort-Object { $_.Current.ControlType -ne [Windows.Automation.ControlType]::Button } | Select-Object -First 1; if ($e) { $r = $e.Current.BoundingRectangle; [pscustomobject]@{ E = $e; Cx = [int]($r.X + $r.Width / 2); Cy = [int]($r.Y + $r.Height / 2); W = $r.Width } } }

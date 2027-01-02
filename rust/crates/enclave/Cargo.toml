@@ -1,0 +1,13 @@
+[package]
+name = "enclave"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+enclave-core = { path = "../enclave-core" }
+enclave-shell = { path = "../enclave-shell" }
+enclave-ui = { path = "../enclave-ui" }
+
+[build-dependencies]
+winresource.workspace = true
