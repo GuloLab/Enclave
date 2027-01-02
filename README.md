@@ -72,8 +72,12 @@ dotnet build src\Enclave\Enclave.csproj -c Release
 
 [Guide](docs/GUIDE.md) · [Produit](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Plan et mesures](docs/PLAN.md) · [Feuille de route](docs/ROADMAP.md) · [Concurrence](docs/AUDIT-CONCURRENCE.md) · [Direction artistique](DESIGN.md)
 
+## Assistance
+
+Une question, un problème ? Écris à [enclave@gulolab.fr](mailto:enclave@gulolab.fr) ou [ouvre un ticket](https://github.com/GuloLab/Enclave/issues).
+
 ## Licence
 
 [GPL-3.0](LICENSE) : tu peux utiliser, modifier et partager Enclave. Si tu distribues une version modifiée, elle doit garder cette licence et fournir son code source.
 
-Un projet [GuloLab](https://github.com/GuloLab).
+Un projet [GuloLab](https://github.com/GuloLab) ([gulolab@gulolab.fr](mailto:gulolab@gulolab.fr)).
