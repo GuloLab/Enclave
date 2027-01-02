@@ -16,7 +16,9 @@ use uuid::Uuid;
 fn temp_dir() -> PathBuf {
     let d = std::env::temp_dir().join(format!("enclave-shell-{}", Uuid::new_v4().simple()));
     fs::create_dir_all(&d).unwrap();
-    d
+    let canon = fs::canonicalize(&d).unwrap_or(d);
+    let s = canon.to_string_lossy();
+    PathBuf::from(s.strip_prefix(r"\\?\").unwrap_or(&s).to_string())
 }
 
 #[test]

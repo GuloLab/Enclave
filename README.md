@@ -10,17 +10,20 @@ Pour Windows 11. Prévu aussi pour Windows 10 22H2, pas encore essayé. En fran�
   <img src="assets/captures/bureau-clair.png" alt="Un bureau Windows rangé en zones : Travail, Outils, Personnel, À trier, Photos, Projets et un panier">
 </picture>
 
-> **Première version (0.1).** Testée en machine virtuelle, pas encore sur de vrais PC. Si quelque chose cloche, [dis-le ici](https://github.com/GuloLab/Enclave/issues).
+> **Version 0.2 (Rust natif).** Exécutable autonome d'environ **2,3 Mio** sans runtime `.NET`, disponible en installeur Windows (sans droit administrateur) ou en archive portable. Testée en machine virtuelle Windows 11, pas encore sur de vrais PC. Si quelque chose cloche, [dis-le ici](https://github.com/GuloLab/Enclave/issues).
 
 ## L'essayer
 
-1. [Télécharge l'archive](https://github.com/GuloLab/Enclave/releases/latest) (Windows 64 bits, rien d'autre à installer) et décompresse-la dans un dossier que tu garderas, par exemple `Documents`.
-2. Lance `Enclave.exe`. Le programme n'est pas signé : si Windows affiche « Windows a protégé votre ordinateur », choisis *Informations complémentaires*, puis *Exécuter quand même*.
-3. Enclave propose un premier rangement. Rien ne change sur le bureau tant que tu n'as pas accepté.
+Télécharge la dernière version depuis la [page des releases](https://github.com/GuloLab/Enclave/releases/latest) (Windows 11, ou Windows 10 22H2, 64 bits) :
+
+- **Installeur (recommandé)** : lance `Enclave-0.2.0-win-x64-setup.exe`. Aucun droit administrateur requis, installation dans `%LOCALAPPDATA%\Programs\Enclave` avec raccourci Menu Démarrer.
+- **Version portable** : décompresse `Enclave-0.2.0-win-x64-portable.zip` dans un dossier que tu garderas, puis lance `Enclave.exe`.
+
+Le programme n'est pas signé : si Windows affiche « Windows a protégé votre ordinateur », choisis *Informations complémentaires*, puis *Exécuter quand même*. Au premier lancement, Enclave propose un rangement : rien ne change sur le bureau tant que tu n'as pas accepté.
 
 Si le **Contrôle intelligent des applications** de Windows est activé, il bloque les programmes non signés sans permettre d'exception : cette version ne s'y lancera pas.
 
-**Pour l'enlever** : décoche *Démarrer avec Windows* dans les réglages si tu l'avais coché, quitte Enclave depuis son icône près de l'horloge, puis supprime son dossier. Les icônes du bureau reviennent, tes fichiers n'ont pas bougé. Les réglages restent dans `%LOCALAPPDATA%\Enclave`, à supprimer aussi si tu ne comptes pas revenir.
+**Pour l'enlever** : passe par *Paramètres → Applications → Applications installées → Enclave* (pour l'installeur), ou décoche *Démarrer avec Windows*, quitte Enclave depuis son icône près de l'horloge et supprime son dossier (pour la version portable). Les icônes du bureau reviennent, tes fichiers n'ont pas bougé. Les réglages restent dans `%LOCALAPPDATA%\Enclave`, à supprimer aussi si tu ne comptes pas revenir.
 
 ## Ce qu'il fait
 
@@ -53,24 +56,27 @@ Bureau de démonstration, fichiers fictifs. Le **[guide d'utilisation](docs/GUID
 
 ## Compiler
 
-Il faut Windows et le [SDK .NET 10](https://dotnet.microsoft.com/download) ou plus récent.
+Il faut Windows et la chaîne d'outils [Rust](https://rustup.rs/) (`stable`, MSVC x64). [Inno Setup 6](https://jrsoftware.org/isinfo.php) est requis uniquement pour fabriquer l'installeur.
 
 ```powershell
-dotnet build src\Enclave\Enclave.csproj -c Release
-.\src\Enclave\bin\Release\net10.0-windows\Enclave.exe
+cd rust
+cargo build -p enclave --release
+.\target\release\enclave.exe
 ```
 
-`.\Pack.ps1` fabrique l'archive à télécharger dans `publish\`.
+`.\Pack-Rust.ps1` (depuis `rust\`) fabrique l'archive portable, l'installeur Inno Setup et `SHA256SUMS.txt` dans `rust\publish\`.
+
+La version `.NET 10` d'origine (v0.1.1) est conservée en référence dans `src\Enclave\` (`dotnet build src\Enclave\Enclave.csproj -c Release`, `.\Pack.ps1`).
 
 ## Tests
 
-- Logique : `dotnet run --project tests\Enclave.Tests`
-- Bureau réel, souris et clavier : scénarios dans Windows Sandbox, sans rien afficher sur ta machine. Exemple : `tests\vm\Test.ps1 phase1a -Out C:\resultats`
+- Logique, Shell et UI (Rust) : `cargo test -p enclave-core -p enclave-shell -p enclave-ui` (depuis `rust\`)
+- Bureau réel, souris et clavier : validation VM Hyper-V via `tests\vm\Run-HyperV.ps1` ou Windows Sandbox via `tests\vm\Test.ps1 phase1a -Out C:\resultats`
 - Images de cette page : `tests\vm\Test.ps1 captures -Out C:\resultats` les refait toutes, en clair et en sombre
 
 ## Documents
 
-[Guide](docs/GUIDE.md) · [Produit](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Plan et mesures](docs/PLAN.md) · [Feuille de route](docs/ROADMAP.md) · [Concurrence](docs/AUDIT-CONCURRENCE.md) · [Direction artistique](DESIGN.md)
+[Guide](docs/GUIDE.md) · [Audit et migration Rust](AUDIT-RUST.md) · [Produit](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Plan et mesures](docs/PLAN.md) · [Feuille de route](docs/ROADMAP.md) · [Concurrence](docs/AUDIT-CONCURRENCE.md) · [Direction artistique](DESIGN.md)
 
 ## Assistance
 
